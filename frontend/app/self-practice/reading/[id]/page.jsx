@@ -432,7 +432,7 @@ export default function ReadingDetail() {
         </header>
 
         {/* Main */}
-        <main className="mx-auto w-[92%] lg:w-[80%] pb-24 pt-9 sm:w-4/5">
+        <main className="mx-auto w-[92%] max-w-[1400px] pb-24 pt-9 sm:w-4/5">
           {/* Chips row */}
           <div className="mb-5 flex flex-wrap items-center gap-2">
             <span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-600">
