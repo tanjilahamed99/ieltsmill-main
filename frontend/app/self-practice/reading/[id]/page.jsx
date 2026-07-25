@@ -8,152 +8,153 @@ import { useParams } from "next/navigation";
 import { selfPracticeById } from "../../../../action/student";
 import { UserRoute } from "../../../../Providers/PrivateRoute";
 
-// ─── Split passage text into annotated spans ──────────────────────────────────
-function buildSpans(text, highlights) {
-  if (!highlights.length) return [{ text, highlighted: false }];
-  let points = new Set([0, text.length]);
-  highlights.forEach((h) => {
-    points.add(h.start);
-    points.add(h.end);
-  });
-  points = Array.from(points).sort((a, b) => a - b);
-  return points.slice(0, -1).map((start, i) => {
-    const end = points[i + 1];
-    const highlighted = highlights.some(
-      (h) => h.start <= start && h.end >= end,
-    );
-    return { text: text.slice(start, end), highlighted };
-  });
+// ─── Offset helpers (character offset <-> DOM text node) ──────────────────────
+function getTextOffset(container, targetNode, targetOffset) {
+  let total = 0;
+  const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT, null);
+  while (walker.nextNode()) {
+    const node = walker.currentNode;
+    if (node === targetNode) return total + targetOffset;
+    total += node.textContent.length;
+  }
+  return total;
+}
+
+function getNodeAtCharOffset(container, targetOffset) {
+  let total = 0;
+  const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT, null);
+  let node = walker.nextNode();
+  let last = null;
+  while (node) {
+    const len = node.textContent.length;
+    if (total + len >= targetOffset) return { node, offset: targetOffset - total };
+    total += len;
+    last = node;
+    node = walker.nextNode();
+  }
+  return last ? { node: last, offset: last.textContent.length } : null;
 }
 
 // ─── Icons ───────────────────────────────────────────────────────────────────
 const ChevronLeft = () => (
-  <svg
-    width="18"
-    height="18"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
     <polyline points="15 18 9 12 15 6" />
   </svg>
 );
 const ClockIcon = () => (
-  <svg
-    width="13"
-    height="13"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round">
+  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
     <circle cx="12" cy="12" r="10" />
     <polyline points="12 6 12 12 16 14" />
   </svg>
 );
 const MarkerIcon = () => (
-  <svg
-    width="14"
-    height="14"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2.2"
-    strokeLinecap="round"
-    strokeLinejoin="round">
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
     <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
     <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
   </svg>
 );
 const EraserIcon = () => (
-  <svg
-    width="14"
-    height="14"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2.2"
-    strokeLinecap="round"
-    strokeLinejoin="round">
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
     <path d="M20 20H7L3 16l11-11 6 6-2.5 2.5" />
     <path d="M6 14l4 4" />
   </svg>
 );
 const BookIcon = () => (
-  <svg
-    width="15"
-    height="15"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round">
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
     <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
     <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
   </svg>
 );
 
-// ─── Passage renderer ─────────────────────────────────────────────────────────
+// ─── Passage renderer (rect-based highlight overlay, highlight-anywhere) ──────
 function Passage({ text, highlights, onSelect }) {
   const ref = useRef(null);
-  const spans = buildSpans(text, highlights);
+  const [rects, setRects] = useState([]);
 
   const handlePointerUp = useCallback(() => {
     const sel = window.getSelection();
     if (!sel || sel.isCollapsed || !sel.toString().trim()) return;
     const range = sel.getRangeAt(0);
-    if (!ref.current?.contains(range.commonAncestorContainer)) return;
+    const container = ref.current;
+    if (!container) return;
+    if (
+      !container.contains(range.startContainer) ||
+      !container.contains(range.endContainer)
+    )
+      return;
+
+    const a = getTextOffset(container, range.startContainer, range.startOffset);
+    const b = getTextOffset(container, range.endContainer, range.endOffset);
+    if (a === b) return;
+    const [start, end] = a < b ? [a, b] : [b, a];
+    if (!container.textContent.slice(start, end).trim()) return;
 
     const rect = range.getBoundingClientRect();
-    const pre = document.createRange();
-    pre.setStart(ref.current, 0);
-    pre.setEnd(range.startContainer, range.startOffset);
-    const start = pre.toString().length;
-    const selected = sel.toString();
-
     onSelect({
       start,
-      end: start + selected.length,
-      rect: {
-        top: rect.top,
-        bottom: rect.bottom,
-        left: rect.left,
-        right: rect.right,
-      },
+      end,
+      rect: { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right },
     });
   }, [onSelect]);
+
+  const recompute = useCallback(() => {
+    const container = ref.current;
+    if (!container) return;
+    const containerRect = container.getBoundingClientRect();
+    const allRects = [];
+
+    highlights.forEach((h) => {
+      const s = getNodeAtCharOffset(container, h.start);
+      const en = getNodeAtCharOffset(container, h.end);
+      if (!s || !en) return;
+      try {
+        const r = document.createRange();
+        r.setStart(s.node, s.offset);
+        r.setEnd(en.node, en.offset);
+        const clientRects = r.getClientRects();
+        for (const cr of clientRects) {
+          if (cr.width === 0 && cr.height === 0) continue;
+          allRects.push({
+            top: cr.top - containerRect.top,
+            left: cr.left - containerRect.left,
+            width: cr.width,
+            height: cr.height,
+          });
+        }
+      } catch {
+        // stale range — skip
+      }
+    });
+    setRects(allRects);
+  }, [highlights]);
+
+  useEffect(() => {
+    recompute();
+    window.addEventListener("resize", recompute);
+    return () => window.removeEventListener("resize", recompute);
+  }, [recompute]);
 
   return (
     <div
       ref={ref}
-      className="passage-body"
       onMouseUp={handlePointerUp}
-      onTouchEnd={handlePointerUp}>
-      {spans.map((s, i) =>
-        s.highlighted ? (
-          <mark key={i} className="passage-mark">
-            {s.text}
-          </mark>
-        ) : (
-          <span key={i}>{s.text}</span>
-        ),
-      )}
+      onTouchEnd={handlePointerUp}
+      className="relative cursor-text select-text whitespace-pre-wrap font-serif text-xl leading-[2] text-slate-800"
+      style={{ fontFamily: "'Lora', serif" }}>
+      {rects.map((r, i) => (
+        <div
+          key={i}
+          className="absolute rounded-sm bg-yellow-200/70 pointer-events-none z-0"
+          style={{ top: r.top, left: r.left, width: r.width, height: r.height }}
+        />
+      ))}
+      <span className="relative z-10">{text}</span>
     </div>
   );
 }
 
 // ─── Floating popup ───────────────────────────────────────────────────────────
-function SelectionPopup({
-  selection,
-  isHighlighted,
-  onHighlight,
-  onClear,
-  onDismiss,
-}) {
+function SelectionPopup({ selection, isHighlighted, onHighlight, onClear, onDismiss }) {
   const ref = useRef(null);
   const [pos, setPos] = useState({ top: -999, left: -999, ready: false });
 
@@ -188,7 +189,7 @@ function SelectionPopup({
   return (
     <div
       ref={ref}
-      className="sel-popup"
+      className="absolute z-[500] flex gap-1 rounded-[10px] bg-slate-800 p-[5px] shadow-[0_12px_40px_rgba(0,0,0,0.3)] transition-opacity duration-150 after:content-[''] after:absolute after:-bottom-1.5 after:left-1/2 after:-translate-x-1/2 after:border-x-[6px] after:border-x-transparent after:border-t-[6px] after:border-t-slate-800"
       style={{
         top: pos.top,
         left: pos.left,
@@ -196,11 +197,15 @@ function SelectionPopup({
         pointerEvents: pos.ready ? "auto" : "none",
       }}>
       {!isHighlighted ? (
-        <button className="sel-btn highlight-btn" onClick={onHighlight}>
+        <button
+          onClick={onHighlight}
+          className="flex items-center gap-[7px] whitespace-nowrap rounded-[7px] border-none bg-yellow-200 px-[18px] py-[9px] font-sans text-[13px] font-bold text-yellow-900 transition-[filter] hover:brightness-95">
           <MarkerIcon /> Highlight
         </button>
       ) : (
-        <button className="sel-btn clear-btn" onClick={onClear}>
+        <button
+          onClick={onClear}
+          className="flex items-center gap-[7px] whitespace-nowrap rounded-[7px] border-none bg-red-100 px-[18px] py-[9px] font-sans text-[13px] font-bold text-red-800 transition-[filter] hover:brightness-95">
           <EraserIcon /> Clear
         </button>
       )}
@@ -218,26 +223,39 @@ function VocabularySection({ vocabulary }) {
     .filter(Boolean);
 
   return (
-    <div className="vocab-section">
-      <div className="vocab-header">
+    <div className="mb-7 overflow-hidden rounded-[20px] border border-green-200 bg-white shadow-[0_2px_8px_rgba(0,0,0,0.04)]">
+      <div className="flex items-center gap-2 border-b border-green-200 bg-green-50 px-7 py-3.5 text-sm font-bold text-green-800">
         <BookIcon />
         <span>Vocabulary</span>
-        <span className="vocab-count">{entries.length} words</span>
+        <span className="ml-auto rounded-full bg-green-200 px-2.5 py-0.5 text-[11px] font-bold text-green-800">
+          {entries.length} words
+        </span>
       </div>
-      <div className="vocab-grid">
+      <div className="grid grid-cols-1 sm:grid-cols-2">
         {entries.map((entry, i) => {
           const sepMatch = entry.match(/^(.+?)\s*[–\-:]\s*(.+)$/);
-          if (sepMatch) {
-            return (
-              <div key={i} className="vocab-item">
-                <span className="vocab-word">{sepMatch[1].trim()}</span>
-                <span className="vocab-def">{sepMatch[2].trim()}</span>
-              </div>
-            );
-          }
+          const isLastRow = i >= entries.length - (entries.length % 2 === 0 ? 2 : 1);
+          const isRightCol = i % 2 === 1;
           return (
-            <div key={i} className="vocab-item vocab-plain">
-              <span>{entry}</span>
+            <div
+              key={i}
+              className={`flex flex-col gap-1 px-7 py-4 border-b border-slate-100 ${
+                isRightCol ? "" : "sm:border-r sm:border-slate-100"
+              } ${isLastRow ? "sm:border-b-0" : ""}`}>
+              {sepMatch ? (
+                <>
+                  <span
+                    className="font-bold text-[15px] text-slate-900"
+                    style={{ fontFamily: "'Lora', serif" }}>
+                    {sepMatch[1].trim()}
+                  </span>
+                  <span className="text-[13px] leading-relaxed text-slate-600">
+                    {sepMatch[2].trim()}
+                  </span>
+                </>
+              ) : (
+                <span className="text-sm text-slate-700">{entry}</span>
+              )}
             </div>
           );
         })}
@@ -255,7 +273,6 @@ export default function ReadingDetail() {
   const [loading, setLoading] = useState(true);
   const [highlights, setHighlights] = useState([]);
   const [selection, setSelection] = useState(null);
-  const timerRef = useRef(null);
 
   useEffect(() => {
     if (!id) return;
@@ -270,24 +287,16 @@ export default function ReadingDetail() {
   }, [id]);
 
   const isHighlighted = selection
-    ? highlights.some(
-        (h) => h.start <= selection.start && h.end >= selection.end,
-      )
+    ? highlights.some((h) => h.start <= selection.start && h.end >= selection.end)
     : false;
 
   const handleSelect = useCallback((sel) => setSelection(sel), []);
 
   const handleHighlight = () => {
     if (!selection) return;
-    const newH = {
-      id: Date.now().toString(),
-      start: selection.start,
-      end: selection.end,
-    };
+    const newH = { id: Date.now().toString(), start: selection.start, end: selection.end };
     setHighlights((prev) => {
-      const rest = prev.filter(
-        (h) => h.end <= newH.start || h.start >= newH.end,
-      );
+      const rest = prev.filter((h) => h.end <= newH.start || h.start >= newH.end);
       return [...rest, newH].sort((a, b) => a.start - b.start);
     });
     window.getSelection()?.removeAllRanges();
@@ -310,78 +319,87 @@ export default function ReadingDetail() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-red-500"></div>
+      <div className="flex min-h-screen items-center justify-center">
+        <div className="h-12 w-12 animate-spin rounded-full border-b-2 border-red-500"></div>
       </div>
     );
   }
 
   return (
     <UserRoute>
-      <div className="rd-root">
+      <div className="min-h-screen bg-slate-50 font-sans">
         {/* Top bar */}
-        <header className="rd-topbar">
-          <Link href="/self-practice" className="back-link">
+        <header className="sticky top-0 z-[200] flex items-center justify-between gap-4 border-b border-slate-200 bg-white px-7 py-3.5">
+          <Link
+            href="/self-practice"
+            className="flex flex-shrink-0 items-center gap-1.5 whitespace-nowrap text-sm font-medium text-slate-500 no-underline hover:text-blue-700">
             <ChevronLeft /> Back
           </Link>
 
-          <div className="rd-meta">
-            <span className="rd-level">{data.level}</span>
-            <span className="rd-heading-label">{data.title}</span>
+          <div className="flex min-w-0 flex-1 items-center justify-center gap-2.5">
+            <span className="flex-shrink-0 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-[3px] text-[11px] font-bold tracking-wide text-blue-700">
+              {data.level}
+            </span>
+            <span
+              className="overflow-hidden text-ellipsis whitespace-nowrap text-[15px] font-semibold text-slate-900"
+              style={{ fontFamily: "'Lora', serif" }}>
+              {data.title}
+            </span>
           </div>
 
-          <div className="rd-controls">
+          <div className="flex flex-shrink-0 items-center gap-2.5">
             <button
-              className="clear-all-btn"
               onClick={() => {
                 setHighlights([]);
                 setSelection(null);
-              }}>
+              }}
+              className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-[13px] font-semibold text-slate-500 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600">
               <EraserIcon /> Clear all
-              <span className="clear-all-count">{highlights.length}</span>
+              <span className="rounded-full bg-slate-200 px-1.5 text-[11px] font-bold text-slate-600">
+                {highlights.length}
+              </span>
             </button>
           </div>
         </header>
 
         {/* Main */}
-        <main className="rd-main">
+        <main className="mx-auto w-[92%] max-w-4xl px-0 pb-24 pt-9 sm:w-4/5">
           {/* Chips row */}
-          <div className="chips-row">
-            <span className="chip chip-cat">{data.category}</span>
-            <span className="chip chip-time">
+          <div className="mb-5 flex flex-wrap items-center gap-2">
+            <span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-600">
+              {data.category}
+            </span>
+            <span className="flex items-center gap-1.5 rounded-full border border-blue-100 bg-blue-50 px-3 py-1.5 text-xs font-medium text-blue-700">
               <ClockIcon /> {data.time} min
             </span>
-            <span className="chip chip-tip">
+            <span className="flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-800">
               <MarkerIcon /> Select text to highlight
             </span>
             {data.vocabulary && (
-              <span className="chip chip-vocab">
+              <span className="flex items-center gap-1.5 rounded-full border border-green-200 bg-green-50 px-3 py-1.5 text-xs font-medium text-green-800">
                 <BookIcon /> Vocabulary included
               </span>
             )}
             {highlights.length > 0 && (
-              <span className="chip chip-hl">
-                🖊 {highlights.length} highlight
-                {highlights.length !== 1 ? "s" : ""}
+              <span className="rounded-full border border-yellow-300 bg-yellow-100 px-3 py-1.5 text-xs font-semibold text-yellow-900">
+                🖊 {highlights.length} highlight{highlights.length !== 1 ? "s" : ""}
               </span>
             )}
           </div>
 
           {/* Passage */}
-          <article className="passage-card">
-            <h1 className="passage-title">{data.title}</h1>
-            <div className="passage-rule" />
-            <Passage
-              text={data.passage}
-              highlights={highlights}
-              onSelect={handleSelect}
-            />
+          <article className="mb-7 rounded-[20px] border border-slate-200 bg-white px-7 py-9 shadow-[0_2px_8px_rgba(0,0,0,0.04)] sm:px-14">
+            <h1
+              className="mb-4.5 text-[27px] font-bold leading-snug text-slate-900"
+              style={{ fontFamily: "'Lora', serif" }}>
+              {data.title}
+            </h1>
+            <div className="mb-7 h-[3px] w-11 rounded-full bg-blue-700" />
+            <Passage text={data.passage} highlights={highlights} onSelect={handleSelect} />
           </article>
 
           {/* Vocabulary Section */}
-          {data.vocabulary && (
-            <VocabularySection vocabulary={data.vocabulary} />
-          )}
+          {data.vocabulary && <VocabularySection vocabulary={data.vocabulary} />}
         </main>
 
         {/* Popup */}
@@ -394,238 +412,6 @@ export default function ReadingDetail() {
             onDismiss={dismiss}
           />
         )}
-
-        <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400&family=DM+Sans:wght@400;500;600&display=swap');
-
-        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-        .rd-root {
-          font-family: 'DM Sans', sans-serif;
-          background: #F8FAFC;
-          min-height: 100vh;
-        }
-
-        /* ── TOPBAR ── */
-        .rd-topbar {
-          position: sticky; top: 0; z-index: 200;
-          display: flex; align-items: center; justify-content: space-between; gap: 16px;
-          background: #ffffff;
-          border-bottom: 1px solid #E2E8F0;
-          padding: 13px 28px;
-        }
-
-        .back-link {
-          display: flex; align-items: center; gap: 5px;
-          color: #64748B; font-size: 14px; font-weight: 500;
-          text-decoration: none; flex-shrink: 0; white-space: nowrap;
-        }
-        .back-link:hover { color: #1D4ED8; }
-
-        .rd-meta {
-          display: flex; align-items: center; gap: 10px;
-          flex: 1; justify-content: center; min-width: 0;
-        }
-        .rd-level {
-          background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE;
-          font-size: 11px; font-weight: 700; letter-spacing: 0.4px;
-          padding: 3px 10px; border-radius: 100px; flex-shrink: 0;
-        }
-        .rd-heading-label {
-          font-family: 'Lora', serif;
-          font-size: 15px; font-weight: 600; color: #0F172A;
-          white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-        }
-
-        .rd-controls {
-          display: flex; align-items: center; gap: 10px; flex-shrink: 0;
-        }
-
-        .clear-all-btn {
-          display: flex; align-items: center; gap: 6px;
-          background: #F8FAFC; border: 1px solid #E2E8F0;
-          color: #64748B; font-size: 13px; font-weight: 600;
-          padding: 7px 13px; border-radius: 8px; cursor: pointer;
-          transition: all 0.15s;
-        }
-        .clear-all-btn:hover { background: #FEF2F2; border-color: #FECACA; color: #DC2626; }
-        .clear-all-count {
-          background: #E2E8F0; color: #475569;
-          font-size: 11px; font-weight: 700;
-          padding: 1px 7px; border-radius: 100px;
-        }
-
-        /* ── LOADING ── */
-        .rd-loading {
-          display: flex; flex-direction: column; align-items: center;
-          justify-content: center; height: 60vh; gap: 16px; color: #94A3B8;
-          font-size: 15px;
-        }
-        .rd-spinner {
-          width: 36px; height: 36px;
-          border: 3px solid #E2E8F0; border-top-color: #1D4ED8;
-          border-radius: 50%; animation: spin 0.75s linear infinite;
-        }
-        @keyframes spin { to { transform: rotate(360deg); } }
-
-        /* ── MAIN — 80% width ── */
-        .rd-main {
-          width: 80%;
-          margin: 0 auto;
-          padding: 36px 0 100px;
-        }
-
-        /* ── CHIPS ── */
-        .chips-row {
-          display: flex; align-items: center; gap: 8px;
-          flex-wrap: wrap; margin-bottom: 20px;
-        }
-        .chip {
-          display: inline-flex; align-items: center; gap: 5px;
-          font-size: 12px; font-weight: 500;
-          padding: 5px 12px; border-radius: 100px;
-        }
-        .chip-cat   { background: #F1F5F9; color: #475569; }
-        .chip-time  { background: #EFF6FF; color: #1D4ED8; border: 1px solid #DBEAFE; }
-        .chip-tip   { background: #FEFCE8; color: #854D0E; border: 1px solid #FDE68A; }
-        .chip-vocab { background: #F0FDF4; color: #166534; border: 1px solid #BBF7D0; }
-        .chip-hl    { background: #FEF9C3; color: #713F12; border: 1px solid #FDE047; font-weight: 600; }
-
-        /* ── PASSAGE CARD ── */
-        .passage-card {
-          background: #ffffff;
-          border: 1px solid #E2E8F0;
-          border-radius: 20px;
-          padding: 48px 56px;
-          box-shadow: 0 2px 8px rgba(0,0,0,0.04);
-          margin-bottom: 28px;
-        }
-
-        .passage-title {
-          font-family: 'Lora', serif;
-          font-size: 27px; font-weight: 700; color: #0F172A;
-          line-height: 1.35; margin-bottom: 18px;
-        }
-
-        .passage-rule {
-          width: 44px; height: 3px;
-          background: #1D4ED8; border-radius: 100px;
-          margin-bottom: 30px;
-        }
-
-        .passage-body {
-          font-family: 'Lora', serif;
-          font-size: 20px; line-height: 2;
-          color: #1E293B;
-          white-space: pre-wrap;
-          cursor: text;
-          user-select: text;
-          -webkit-user-select: text;
-        }
-
-        .passage-mark {
-          // background: #FEF08A;
-          // color: #713F12;
-          // border-radius: 3px;
-          // padding: 0 2px;
-          // font: inherit;
-          // cursor: pointer;
-        }
-        // .passage-mark:hover { background: #FDE047; }
-
-        /* ── VOCABULARY SECTION ── */
-        .vocab-section {
-          background: #ffffff;
-          border: 1px solid #BBF7D0;
-          border-radius: 20px;
-          overflow: hidden;
-          box-shadow: 0 2px 8px rgba(0,0,0,0.04);
-          margin-bottom: 28px;
-        }
-
-        .vocab-header {
-          display: flex; align-items: center; gap: 8px;
-          background: #F0FDF4;
-          border-bottom: 1px solid #BBF7D0;
-          padding: 14px 28px;
-          font-size: 14px; font-weight: 700; color: #166534;
-        }
-
-        .vocab-count {
-          margin-left: auto;
-          background: #BBF7D0; color: #166534;
-          font-size: 11px; font-weight: 700;
-          padding: 2px 10px; border-radius: 100px;
-        }
-
-        .vocab-grid {
-          display: grid;
-          grid-template-columns: repeat(2, 1fr);
-          gap: 0;
-        }
-
-        .vocab-item {
-          display: flex; flex-direction: column; gap: 4px;
-          padding: 16px 28px;
-          border-bottom: 1px solid #F1F5F9;
-          border-right: 1px solid #F1F5F9;
-        }
-        .vocab-item:nth-child(2n) { border-right: none; }
-        .vocab-item:nth-last-child(-n+2) { border-bottom: none; }
-
-        .vocab-word {
-          font-family: 'Lora', serif;
-          font-size: 15px; font-weight: 700;
-          color: #0F172A;
-        }
-
-        .vocab-def {
-          font-size: 13px; line-height: 1.6;
-          color: #475569;
-        }
-
-        .vocab-plain {
-          font-size: 14px; color: #334155;
-        }
-
-        /* ── SELECTION POPUP ── */
-        .sel-popup {
-          position: absolute;
-          z-index: 500;
-          display: flex;
-          background: #1E293B;
-          border-radius: 10px;
-          padding: 5px;
-          gap: 4px;
-          box-shadow: 0 12px 40px rgba(0,0,0,0.3);
-          transition: opacity 0.12s ease;
-        }
-
-        .sel-popup::after {
-          content: '';
-          position: absolute;
-          bottom: -6px;
-          left: 50%; transform: translateX(-50%);
-          width: 0; height: 0;
-          border-left: 6px solid transparent;
-          border-right: 6px solid transparent;
-          border-top: 6px solid #1E293B;
-        }
-
-        .sel-btn {
-          display: flex; align-items: center; gap: 7px;
-          border: none; border-radius: 7px;
-          padding: 9px 18px;
-          font-family: 'DM Sans', sans-serif;
-          font-size: 13px; font-weight: 700;
-          cursor: pointer; transition: filter 0.15s;
-          white-space: nowrap;
-        }
-        .sel-btn:hover { filter: brightness(0.93); }
-
-        .highlight-btn { background: #FEF08A; color: #713F12; }
-        .clear-btn     { background: #FEE2E2; color: #991B1B; }
-      `}</style>
       </div>
     </UserRoute>
   );
