@@ -198,7 +198,7 @@ function Passage({ text, highlights, onSelect }) {
       {rects.map((r, i) => (
         <div
           key={i}
-          className="absolute rounded-sm bg-yellow-400 pointer-events-none z-0"
+          className="absolute rounded-sm bg-yellow-200 pointer-events-none z-0"
           style={{ top: r.top, left: r.left, width: r.width, height: r.height }}
         />
       ))}
