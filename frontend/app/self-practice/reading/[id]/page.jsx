@@ -193,12 +193,12 @@ function Passage({ text, highlights, onSelect }) {
       ref={ref}
       onMouseUp={handlePointerUp}
       onTouchEnd={handlePointerUp}
-      className="relative cursor-text select-text whitespace-pre-wrap font-serif text-xl leading-[2] text-slate-800"
+      className="relative cursor-text select-text whitespace-pre-wrap font-serif text-xl leading-loose text-black"
       style={{ fontFamily: "'Lora', serif" }}>
       {rects.map((r, i) => (
         <div
           key={i}
-          className="absolute rounded-sm bg-yellow-200/70 pointer-events-none z-0"
+          className="absolute rounded-sm bg-yellow-400 pointer-events-none z-0"
           style={{ top: r.top, left: r.left, width: r.width, height: r.height }}
         />
       ))}
@@ -432,7 +432,7 @@ export default function ReadingDetail() {
         </header>
 
         {/* Main */}
-        <main className="mx-auto w-[92%] max-w-[1400px] pb-24 pt-9 sm:w-4/5">
+        <main className="mx-auto w-[92%] max-w-350 pb-24 pt-9 sm:w-4/5">
           {/* Chips row */}
           <div className="mb-5 flex flex-wrap items-center gap-2">
             <span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-600">
