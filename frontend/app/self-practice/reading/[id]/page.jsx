@@ -331,17 +331,15 @@ export default function ReadingDetail() {
           </div>
 
           <div className="rd-controls">
-            {highlights.length > 0 && (
-              <button
-                className="clear-all-btn"
-                onClick={() => {
-                  setHighlights([]);
-                  setSelection(null);
-                }}>
-                <EraserIcon /> Clear all
-                <span className="clear-all-count">{highlights.length}</span>
-              </button>
-            )}
+            <button
+              className="clear-all-btn"
+              onClick={() => {
+                setHighlights([]);
+                setSelection(null);
+              }}>
+              <EraserIcon /> Clear all
+              <span className="clear-all-count">{highlights.length}</span>
+            </button>
           </div>
         </header>
 
@@ -526,14 +524,14 @@ export default function ReadingDetail() {
         }
 
         .passage-mark {
-          background: #FEF08A;
-          color: #713F12;
-          border-radius: 3px;
-          padding: 0 2px;
-          font: inherit;
-          cursor: pointer;
+          // background: #FEF08A;
+          // color: #713F12;
+          // border-radius: 3px;
+          // padding: 0 2px;
+          // font: inherit;
+          // cursor: pointer;
         }
-        .passage-mark:hover { background: #FDE047; }
+        // .passage-mark:hover { background: #FDE047; }
 
         /* ── VOCABULARY SECTION ── */
         .vocab-section {
