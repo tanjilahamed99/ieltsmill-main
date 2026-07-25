@@ -515,7 +515,7 @@ export default function ReadingDetail() {
 
         .passage-body {
           font-family: 'Lora', serif;
-          font-size: 17px; line-height: 2;
+          font-size: 20px; line-height: 2;
           color: #1E293B;
           white-space: pre-wrap;
           cursor: text;
