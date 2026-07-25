@@ -11,7 +11,11 @@ import { UserRoute } from "../../../../Providers/PrivateRoute";
 // ─── Offset helpers (character offset <-> DOM text node) ──────────────────────
 function getTextOffset(container, targetNode, targetOffset) {
   let total = 0;
-  const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT, null);
+  const walker = document.createTreeWalker(
+    container,
+    NodeFilter.SHOW_TEXT,
+    null,
+  );
   while (walker.nextNode()) {
     const node = walker.currentNode;
     if (node === targetNode) return total + targetOffset;
@@ -22,12 +26,17 @@ function getTextOffset(container, targetNode, targetOffset) {
 
 function getNodeAtCharOffset(container, targetOffset) {
   let total = 0;
-  const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT, null);
+  const walker = document.createTreeWalker(
+    container,
+    NodeFilter.SHOW_TEXT,
+    null,
+  );
   let node = walker.nextNode();
   let last = null;
   while (node) {
     const len = node.textContent.length;
-    if (total + len >= targetOffset) return { node, offset: targetOffset - total };
+    if (total + len >= targetOffset)
+      return { node, offset: targetOffset - total };
     total += len;
     last = node;
     node = walker.nextNode();
@@ -37,30 +46,70 @@ function getNodeAtCharOffset(container, targetOffset) {
 
 // ─── Icons ───────────────────────────────────────────────────────────────────
 const ChevronLeft = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+  <svg
+    width="18"
+    height="18"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round">
     <polyline points="15 18 9 12 15 6" />
   </svg>
 );
 const ClockIcon = () => (
-  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+  <svg
+    width="13"
+    height="13"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round">
     <circle cx="12" cy="12" r="10" />
     <polyline points="12 6 12 12 16 14" />
   </svg>
 );
 const MarkerIcon = () => (
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+  <svg
+    width="14"
+    height="14"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2.2"
+    strokeLinecap="round"
+    strokeLinejoin="round">
     <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
     <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
   </svg>
 );
 const EraserIcon = () => (
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+  <svg
+    width="14"
+    height="14"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2.2"
+    strokeLinecap="round"
+    strokeLinejoin="round">
     <path d="M20 20H7L3 16l11-11 6 6-2.5 2.5" />
     <path d="M6 14l4 4" />
   </svg>
 );
 const BookIcon = () => (
-  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+  <svg
+    width="15"
+    height="15"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round">
     <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
     <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
   </svg>
@@ -93,7 +142,12 @@ function Passage({ text, highlights, onSelect }) {
     onSelect({
       start,
       end,
-      rect: { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right },
+      rect: {
+        top: rect.top,
+        bottom: rect.bottom,
+        left: rect.left,
+        right: rect.right,
+      },
     });
   }, [onSelect]);
 
@@ -154,7 +208,13 @@ function Passage({ text, highlights, onSelect }) {
 }
 
 // ─── Floating popup ───────────────────────────────────────────────────────────
-function SelectionPopup({ selection, isHighlighted, onHighlight, onClear, onDismiss }) {
+function SelectionPopup({
+  selection,
+  isHighlighted,
+  onHighlight,
+  onClear,
+  onDismiss,
+}) {
   const ref = useRef(null);
   const [pos, setPos] = useState({ top: -999, left: -999, ready: false });
 
@@ -234,7 +294,8 @@ function VocabularySection({ vocabulary }) {
       <div className="grid grid-cols-1 sm:grid-cols-2">
         {entries.map((entry, i) => {
           const sepMatch = entry.match(/^(.+?)\s*[–\-:]\s*(.+)$/);
-          const isLastRow = i >= entries.length - (entries.length % 2 === 0 ? 2 : 1);
+          const isLastRow =
+            i >= entries.length - (entries.length % 2 === 0 ? 2 : 1);
           const isRightCol = i % 2 === 1;
           return (
             <div
@@ -287,16 +348,24 @@ export default function ReadingDetail() {
   }, [id]);
 
   const isHighlighted = selection
-    ? highlights.some((h) => h.start <= selection.start && h.end >= selection.end)
+    ? highlights.some(
+        (h) => h.start <= selection.start && h.end >= selection.end,
+      )
     : false;
 
   const handleSelect = useCallback((sel) => setSelection(sel), []);
 
   const handleHighlight = () => {
     if (!selection) return;
-    const newH = { id: Date.now().toString(), start: selection.start, end: selection.end };
+    const newH = {
+      id: Date.now().toString(),
+      start: selection.start,
+      end: selection.end,
+    };
     setHighlights((prev) => {
-      const rest = prev.filter((h) => h.end <= newH.start || h.start >= newH.end);
+      const rest = prev.filter(
+        (h) => h.end <= newH.start || h.start >= newH.end,
+      );
       return [...rest, newH].sort((a, b) => a.start - b.start);
     });
     window.getSelection()?.removeAllRanges();
@@ -363,7 +432,7 @@ export default function ReadingDetail() {
         </header>
 
         {/* Main */}
-        <main className="mx-auto w-[92%] max-w-4xl px-0 pb-24 pt-9 sm:w-4/5">
+        <main className="mx-auto w-[92%] max-w-[1400px] pb-24 pt-9 sm:w-4/5">
           {/* Chips row */}
           <div className="mb-5 flex flex-wrap items-center gap-2">
             <span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-600">
@@ -382,7 +451,8 @@ export default function ReadingDetail() {
             )}
             {highlights.length > 0 && (
               <span className="rounded-full border border-yellow-300 bg-yellow-100 px-3 py-1.5 text-xs font-semibold text-yellow-900">
-                🖊 {highlights.length} highlight{highlights.length !== 1 ? "s" : ""}
+                🖊 {highlights.length} highlight
+                {highlights.length !== 1 ? "s" : ""}
               </span>
             )}
           </div>
@@ -395,11 +465,17 @@ export default function ReadingDetail() {
               {data.title}
             </h1>
             <div className="mb-7 h-[3px] w-11 rounded-full bg-blue-700" />
-            <Passage text={data.passage} highlights={highlights} onSelect={handleSelect} />
+            <Passage
+              text={data.passage}
+              highlights={highlights}
+              onSelect={handleSelect}
+            />
           </article>
 
           {/* Vocabulary Section */}
-          {data.vocabulary && <VocabularySection vocabulary={data.vocabulary} />}
+          {data.vocabulary && (
+            <VocabularySection vocabulary={data.vocabulary} />
+          )}
         </main>
 
         {/* Popup */}
