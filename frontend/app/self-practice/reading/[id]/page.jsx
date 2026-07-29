@@ -11,11 +11,7 @@ import { UserRoute } from "../../../../Providers/PrivateRoute";
 // ─── Offset helpers (character offset <-> DOM text node) ──────────────────────
 function getTextOffset(container, targetNode, targetOffset) {
   let total = 0;
-  const walker = document.createTreeWalker(
-    container,
-    NodeFilter.SHOW_TEXT,
-    null,
-  );
+  const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT, null);
   while (walker.nextNode()) {
     const node = walker.currentNode;
     if (node === targetNode) return total + targetOffset;
@@ -26,17 +22,12 @@ function getTextOffset(container, targetNode, targetOffset) {
 
 function getNodeAtCharOffset(container, targetOffset) {
   let total = 0;
-  const walker = document.createTreeWalker(
-    container,
-    NodeFilter.SHOW_TEXT,
-    null,
-  );
+  const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT, null);
   let node = walker.nextNode();
   let last = null;
   while (node) {
     const len = node.textContent.length;
-    if (total + len >= targetOffset)
-      return { node, offset: targetOffset - total };
+    if (total + len >= targetOffset) return { node, offset: targetOffset - total };
     total += len;
     last = node;
     node = walker.nextNode();
@@ -44,74 +35,95 @@ function getNodeAtCharOffset(container, targetOffset) {
   return last ? { node: last, offset: last.textContent.length } : null;
 }
 
+// ─── Highlight interval helpers ────────────────────────────────────────────
+// These operate purely on [start, end) character ranges so overlapping
+// selections never blow away unrelated highlights — only the overlapping
+// slice is ever touched.
+function genId() {
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+// Removes the [start, end) slice from every highlight, keeping whatever
+// remains on either side as its own highlight. This is the core fix: a
+// highlight is only ever clipped where it actually overlaps, never dropped
+// wholesale just because *some* other highlight elsewhere overlaps too.
+function subtractRange(highlights, start, end) {
+  const result = [];
+  for (const h of highlights) {
+    if (h.end <= start || h.start >= end) {
+      // no overlap at all — keep as-is
+      result.push(h);
+      continue;
+    }
+    if (h.start < start) {
+      result.push({ id: genId(), start: h.start, end: start });
+    }
+    if (h.end > end) {
+      result.push({ id: genId(), start: end, end: h.end });
+    }
+    // the middle slice that overlaps [start, end) is intentionally dropped
+  }
+  return result.sort((a, b) => a.start - b.start);
+}
+
+// Adds a new highlight over [start, end): trims anything underneath it
+// first (so no double-highlighted overlap survives), then merges any
+// touching/adjacent ranges into one continuous highlight for cleanliness.
+function addRange(highlights, start, end) {
+  const trimmed = subtractRange(highlights, start, end);
+  const merged = [...trimmed, { id: genId(), start, end }].sort(
+    (a, b) => a.start - b.start,
+  );
+  const out = [];
+  for (const h of merged) {
+    const last = out[out.length - 1];
+    if (last && h.start <= last.end) {
+      last.end = Math.max(last.end, h.end);
+    } else {
+      out.push({ ...h });
+    }
+  }
+  return out;
+}
+
 // ─── Icons ───────────────────────────────────────────────────────────────────
 const ChevronLeft = () => (
-  <svg
-    width="18"
-    height="18"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
     <polyline points="15 18 9 12 15 6" />
   </svg>
 );
 const ClockIcon = () => (
-  <svg
-    width="13"
-    height="13"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round">
+  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
     <circle cx="12" cy="12" r="10" />
     <polyline points="12 6 12 12 16 14" />
   </svg>
 );
 const MarkerIcon = () => (
-  <svg
-    width="14"
-    height="14"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2.2"
-    strokeLinecap="round"
-    strokeLinejoin="round">
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
     <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
     <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
   </svg>
 );
-const EraserIcon = () => (
-  <svg
-    width="14"
-    height="14"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2.2"
-    strokeLinecap="round"
-    strokeLinejoin="round">
-    <path d="M20 20H7L3 16l11-11 6 6-2.5 2.5" />
-    <path d="M6 14l4 4" />
-  </svg>
-);
 const BookIcon = () => (
-  <svg
-    width="15"
-    height="15"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round">
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
     <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
     <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+  </svg>
+);
+
+// Tilted highlighter marker (chisel-tip pen), matches the orange icon.
+const HighlighterIcon = ({ className }) => (
+  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+    <path d="m9 11-6 6v3h9l3-3" />
+    <path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4" />
+  </svg>
+);
+
+// Pen-with-underline "edit" glyph, used here to erase/trim a highlight.
+const EraseIcon = ({ className }) => (
+  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+    <path d="M12 20h9" />
+    <path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.854.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z" />
   </svg>
 );
 
@@ -142,12 +154,7 @@ function Passage({ text, highlights, onSelect }) {
     onSelect({
       start,
       end,
-      rect: {
-        top: rect.top,
-        bottom: rect.bottom,
-        left: rect.left,
-        right: rect.right,
-      },
+      rect: { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right },
     });
   }, [onSelect]);
 
@@ -198,7 +205,7 @@ function Passage({ text, highlights, onSelect }) {
       {rects.map((r, i) => (
         <div
           key={i}
-          className="absolute rounded-sm bg-yellow-200 pointer-events-none z-0"
+          className="absolute rounded-sm bg-[#ffff00] pointer-events-none z-0"
           style={{ top: r.top, left: r.left, width: r.width, height: r.height }}
         />
       ))}
@@ -208,21 +215,20 @@ function Passage({ text, highlights, onSelect }) {
 }
 
 // ─── Floating popup ───────────────────────────────────────────────────────────
-function SelectionPopup({
-  selection,
-  isHighlighted,
-  onHighlight,
-  onClear,
-  onDismiss,
-}) {
+// Compact icon-only toolbar: highlighter on the left, erase (pen) on the
+// right, separated by a divider — matches the reference toolbar. Both
+// actions are always available; each one is disabled when it wouldn't do
+// anything for the current selection (fully highlighted already / nothing
+// highlighted to erase).
+function SelectionPopup({ selection, canHighlight, canErase, onHighlight, onErase, onDismiss }) {
   const ref = useRef(null);
   const [pos, setPos] = useState({ top: -999, left: -999, ready: false });
 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const pw = el.offsetWidth || 168;
-    const ph = el.offsetHeight || 44;
+    const pw = el.offsetWidth || 76;
+    const ph = el.offsetHeight || 40;
     const { rect } = selection;
     const scrollY = window.scrollY;
     const scrollX = window.scrollX;
@@ -249,26 +255,31 @@ function SelectionPopup({
   return (
     <div
       ref={ref}
-      className="absolute z-[500] flex gap-1 rounded-[10px] bg-slate-800 p-[5px] shadow-[0_12px_40px_rgba(0,0,0,0.3)] transition-opacity duration-150 after:content-[''] after:absolute after:-bottom-1.5 after:left-1/2 after:-translate-x-1/2 after:border-x-[6px] after:border-x-transparent after:border-t-[6px] after:border-t-slate-800"
+      className="absolute z-500 flex items-stretch gap-2 p-1 overflow-hidden rounded-[10px] border border-black bg-white shadow-[0_8px_28px_rgba(0,0,0,0.16)] transition-opacity duration-150"
       style={{
         top: pos.top,
         left: pos.left,
         opacity: pos.ready ? 1 : 0,
         pointerEvents: pos.ready ? "auto" : "none",
       }}>
-      {!isHighlighted ? (
-        <button
-          onClick={onHighlight}
-          className="flex items-center gap-[7px] whitespace-nowrap rounded-[7px] border-none bg-yellow-200 px-[18px] py-[9px] font-sans text-[13px] font-bold text-yellow-900 transition-[filter] hover:brightness-95">
-          <MarkerIcon /> Highlight
-        </button>
-      ) : (
-        <button
-          onClick={onClear}
-          className="flex items-center gap-[7px] whitespace-nowrap rounded-[7px] border-none bg-red-100 px-[18px] py-[9px] font-sans text-[13px] font-bold text-red-800 transition-[filter] hover:brightness-95">
-          <EraserIcon /> Clear
-        </button>
-      )}
+      <button
+        onClick={onHighlight}
+        disabled={!canHighlight}
+        title="Highlight"
+        className="flex items-center justify-center rounded-[7px] border bg-transparent p-2 text-amber-500 
+        transition-colors hover:bg-amber-50 disabled:cursor-not-allowed disabled:text-slate-300 cursor-pointer
+        disabled:hover:bg-transparent">
+        <HighlighterIcon />
+      </button>
+      <button
+        onClick={onErase}
+        disabled={!canErase}
+        title="Erase highlight"
+        className="flex items-center justify-center rounded-[7px] border bg-transparent p-2 text-slate-700 
+        transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:text-slate-300 cursor-pointer
+         disabled:hover:bg-transparent">
+        <EraseIcon />
+      </button>
     </div>
   );
 }
@@ -294,8 +305,7 @@ function VocabularySection({ vocabulary }) {
       <div className="grid grid-cols-1 sm:grid-cols-2">
         {entries.map((entry, i) => {
           const sepMatch = entry.match(/^(.+?)\s*[–\-:]\s*(.+)$/);
-          const isLastRow =
-            i >= entries.length - (entries.length % 2 === 0 ? 2 : 1);
+          const isLastRow = i >= entries.length - (entries.length % 2 === 0 ? 2 : 1);
           const isRightCol = i % 2 === 1;
           return (
             <div
@@ -347,36 +357,31 @@ export default function ReadingDetail() {
     fetch();
   }, [id]);
 
-  const isHighlighted = selection
-    ? highlights.some(
-        (h) => h.start <= selection.start && h.end >= selection.end,
-      )
-    : false;
+  // How much of the current selection is already highlighted / not yet
+  // highlighted — drives which popup buttons are enabled.
+  const overlapAmount = selection
+    ? highlights.reduce((sum, h) => {
+        const s = Math.max(h.start, selection.start);
+        const e = Math.min(h.end, selection.end);
+        return sum + Math.max(0, e - s);
+      }, 0)
+    : 0;
+  const selectionLen = selection ? selection.end - selection.start : 0;
+  const canErase = selection ? overlapAmount > 0 : false;
+  const canHighlight = selection ? overlapAmount < selectionLen : false;
 
   const handleSelect = useCallback((sel) => setSelection(sel), []);
 
   const handleHighlight = () => {
     if (!selection) return;
-    const newH = {
-      id: Date.now().toString(),
-      start: selection.start,
-      end: selection.end,
-    };
-    setHighlights((prev) => {
-      const rest = prev.filter(
-        (h) => h.end <= newH.start || h.start >= newH.end,
-      );
-      return [...rest, newH].sort((a, b) => a.start - b.start);
-    });
+    setHighlights((prev) => addRange(prev, selection.start, selection.end));
     window.getSelection()?.removeAllRanges();
     setSelection(null);
   };
 
-  const handleClear = () => {
+  const handleErase = () => {
     if (!selection) return;
-    setHighlights((prev) =>
-      prev.filter((h) => !(h.start < selection.end && h.end > selection.start)),
-    );
+    setHighlights((prev) => subtractRange(prev, selection.start, selection.end));
     window.getSelection()?.removeAllRanges();
     setSelection(null);
   };
@@ -398,15 +403,15 @@ export default function ReadingDetail() {
     <UserRoute>
       <div className="min-h-screen bg-slate-50 font-sans">
         {/* Top bar */}
-        <header className="sticky top-0 z-[200] flex items-center justify-between gap-4 border-b border-slate-200 bg-white px-7 py-3.5">
+        <header className="sticky top-0 z-200 flex items-center justify-between gap-4 border-b border-slate-200 bg-white px-7 py-3.5">
           <Link
             href="/self-practice"
-            className="flex flex-shrink-0 items-center gap-1.5 whitespace-nowrap text-sm font-medium text-slate-500 no-underline hover:text-blue-700">
+            className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-sm font-medium text-slate-500 no-underline hover:text-blue-700">
             <ChevronLeft /> Back
           </Link>
 
           <div className="flex min-w-0 flex-1 items-center justify-center gap-2.5">
-            <span className="flex-shrink-0 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-[3px] text-[11px] font-bold tracking-wide text-blue-700">
+            <span className="shrink-0 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.75 text-[11px] font-bold tracking-wide text-blue-700">
               {data.level}
             </span>
             <span
@@ -416,14 +421,14 @@ export default function ReadingDetail() {
             </span>
           </div>
 
-          <div className="flex flex-shrink-0 items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-2.5">
             <button
               onClick={() => {
                 setHighlights([]);
                 setSelection(null);
               }}
               className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-[13px] font-semibold text-slate-500 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600">
-              <EraserIcon /> Clear all
+              <MarkerIcon /> Clear all
               <span className="rounded-full bg-slate-200 px-1.5 text-[11px] font-bold text-slate-600">
                 {highlights.length}
               </span>
@@ -432,7 +437,7 @@ export default function ReadingDetail() {
         </header>
 
         {/* Main */}
-        <main className="mx-auto w-[92%] max-w-350 pb-24 pt-9 sm:w-4/5">
+        <main className="mx-auto w-[92%] pb-24 pt-9 sm:w-4/5">
           {/* Chips row */}
           <div className="mb-5 flex flex-wrap items-center gap-2">
             <span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-600">
@@ -442,7 +447,7 @@ export default function ReadingDetail() {
               <ClockIcon /> {data.time} min
             </span>
             <span className="flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-800">
-              <MarkerIcon /> Select text to highlight
+              <HighlighterIcon className="h-3.5 w-3.5" /> Select text to highlight
             </span>
             {data.vocabulary && (
               <span className="flex items-center gap-1.5 rounded-full border border-green-200 bg-green-50 px-3 py-1.5 text-xs font-medium text-green-800">
@@ -451,8 +456,7 @@ export default function ReadingDetail() {
             )}
             {highlights.length > 0 && (
               <span className="rounded-full border border-yellow-300 bg-yellow-100 px-3 py-1.5 text-xs font-semibold text-yellow-900">
-                🖊 {highlights.length} highlight
-                {highlights.length !== 1 ? "s" : ""}
+                🖊 {highlights.length} highlight{highlights.length !== 1 ? "s" : ""}
               </span>
             )}
           </div>
@@ -464,27 +468,22 @@ export default function ReadingDetail() {
               style={{ fontFamily: "'Lora', serif" }}>
               {data.title}
             </h1>
-            <div className="mb-7 h-[3px] w-11 rounded-full bg-blue-700" />
-            <Passage
-              text={data.passage}
-              highlights={highlights}
-              onSelect={handleSelect}
-            />
+            <div className="mb-7 h-0.75 w-11 rounded-full bg-blue-700" />
+            <Passage text={data.passage} highlights={highlights} onSelect={handleSelect} />
           </article>
 
           {/* Vocabulary Section */}
-          {data.vocabulary && (
-            <VocabularySection vocabulary={data.vocabulary} />
-          )}
+          {data.vocabulary && <VocabularySection vocabulary={data.vocabulary} />}
         </main>
 
         {/* Popup */}
         {selection && (
           <SelectionPopup
             selection={selection}
-            isHighlighted={isHighlighted}
+            canHighlight={canHighlight}
+            canErase={canErase}
             onHighlight={handleHighlight}
-            onClear={handleClear}
+            onErase={handleErase}
             onDismiss={dismiss}
           />
         )}
