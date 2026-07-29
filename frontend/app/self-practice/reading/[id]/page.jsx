@@ -214,12 +214,7 @@ function Passage({ text, highlights, onSelect }) {
   );
 }
 
-// ─── Floating popup ───────────────────────────────────────────────────────────
-// Compact icon-only toolbar: highlighter on the left, erase (pen) on the
-// right, separated by a divider — matches the reference toolbar. Both
-// actions are always available; each one is disabled when it wouldn't do
-// anything for the current selection (fully highlighted already / nothing
-// highlighted to erase).
+
 function SelectionPopup({ selection, canHighlight, canErase, onHighlight, onErase, onDismiss }) {
   const ref = useRef(null);
   const [pos, setPos] = useState({ top: -999, left: -999, ready: false });
@@ -255,7 +250,8 @@ function SelectionPopup({ selection, canHighlight, canErase, onHighlight, onEras
   return (
     <div
       ref={ref}
-      className="absolute z-500 flex items-stretch gap-2 p-1 overflow-hidden rounded-[10px] border border-black bg-white shadow-[0_8px_28px_rgba(0,0,0,0.16)] transition-opacity duration-150"
+      className="absolute z-500 flex items-stretch gap-2 p-1 overflow-hidden rounded-[10px] border border-gray-500
+       bg-white shadow-[0_8px_28px_rgba(0,0,0,0.16)] transition-opacity duration-150"
       style={{
         top: pos.top,
         left: pos.left,
@@ -266,7 +262,7 @@ function SelectionPopup({ selection, canHighlight, canErase, onHighlight, onEras
         onClick={onHighlight}
         disabled={!canHighlight}
         title="Highlight"
-        className="flex items-center justify-center rounded-[7px] border bg-transparent p-2 text-amber-500 
+        className="flex items-center justify-center rounded-[7px] border bg-transparent border-black p-2 text-[#ff8c00] 
         transition-colors hover:bg-amber-50 disabled:cursor-not-allowed disabled:text-slate-300 cursor-pointer
         disabled:hover:bg-transparent">
         <HighlighterIcon />
