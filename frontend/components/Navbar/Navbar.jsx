@@ -15,16 +15,24 @@ const Navbar = () => {
 
   const navLinks = [
     {
-      label: "Mock Test",
-      href: "/full-test",
-    },
-    {
       label: "Self Practice",
       href: "/self-practice",
     },
     {
-      label: "Resources",
-      href: "/resources",
+      label: "Reading",
+      href: "/reading",
+    },
+    {
+      label: "Writing",
+      href: "/writing",
+    },
+    {
+      label: "Listening",
+      href: "/listening",
+    },
+    {
+      label: "Mock Test",
+      href: "/full-test",
     },
   ];
 

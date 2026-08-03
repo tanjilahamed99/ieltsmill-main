@@ -125,7 +125,7 @@ export const AdminRoute = ({ children }) => (
 );
 
 export const UserRoute = ({ children }) => (
-  <PrivateRoute allowedRoles={["user"]}>{children}</PrivateRoute>
+  <PrivateRoute allowedRoles={["user", "admin"]}>{children}</PrivateRoute>
 );
 
 export default PrivateRoute;

@@ -86,6 +86,36 @@ function addRange(highlights, start, end) {
   return out;
 }
 
+// ─── Completion tracking (localStorage) ────────────────────────────────────
+// Stored per practice `type` as a JSON array of completed ids, e.g.
+// localStorage["macron_completed_reading"] = ["64f...", "64f..."]
+const COMPLETED_PREFIX = "macron_completed_";
+
+function getCompletedIds(type) {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = localStorage.getItem(COMPLETED_PREFIX + type);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+function markCompleted(type, id) {
+  if (typeof window === "undefined") return;
+  const ids = getCompletedIds(type);
+  if (!ids.includes(id)) {
+    ids.push(id);
+    localStorage.setItem(COMPLETED_PREFIX + type, JSON.stringify(ids));
+  }
+}
+
+function clearCompleted(type, id) {
+  if (typeof window === "undefined") return;
+  const ids = getCompletedIds(type).filter((x) => x !== id);
+  localStorage.setItem(COMPLETED_PREFIX + type, JSON.stringify(ids));
+}
+
 // ─── Icons ───────────────────────────────────────────────────────────────────
 const ChevronLeft = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -124,6 +154,13 @@ const EraseIcon = ({ className }) => (
   <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
     <path d="M12 20h9" />
     <path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.854.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z" />
+  </svg>
+);
+
+// Checkmark, used for the completion toggle.
+const CheckIcon = ({ className }) => (
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={className}>
+    <polyline points="20 6 9 17 4 12" />
   </svg>
 );
 
@@ -213,7 +250,6 @@ function Passage({ text, highlights, onSelect }) {
     </div>
   );
 }
-
 
 function SelectionPopup({ selection, canHighlight, canErase, onHighlight, onErase, onDismiss }) {
   const ref = useRef(null);
@@ -340,6 +376,7 @@ export default function ReadingDetail() {
   const [loading, setLoading] = useState(true);
   const [highlights, setHighlights] = useState([]);
   const [selection, setSelection] = useState(null);
+  const [isComplete, setIsComplete] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -351,6 +388,12 @@ export default function ReadingDetail() {
       }
     };
     fetch();
+  }, [id]);
+
+  // Load completion state from localStorage once we know the id.
+  useEffect(() => {
+    if (!id) return;
+    setIsComplete(getCompletedIds("reading").includes(id));
   }, [id]);
 
   // How much of the current selection is already highlighted / not yet
@@ -387,6 +430,16 @@ export default function ReadingDetail() {
     window.getSelection()?.removeAllRanges();
   };
 
+  const handleMarkComplete = () => {
+    markCompleted("reading", id);
+    setIsComplete(true);
+  };
+
+  const handleClearComplete = () => {
+    clearCompleted("reading", id);
+    setIsComplete(false);
+  };
+
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center">
@@ -418,12 +471,32 @@ export default function ReadingDetail() {
           </div>
 
           <div className="flex shrink-0 items-center gap-2.5">
+            {/* Completion toggle */}
+            {isComplete ? (
+              <>
+                <span className="flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-green-200 bg-green-50 px-3.5 py-1.5 text-[13px] font-semibold text-green-700">
+                  <CheckIcon /> Completed
+                </span>
+                <button
+                  onClick={handleClearComplete}
+                  className="flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-[13px] font-semibold text-slate-500 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600">
+                  Clear
+                </button>
+              </>
+            ) : (
+              <button
+                onClick={handleMarkComplete}
+                className="flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-green-200 bg-green-50 px-3.5 py-1.5 text-[13px] font-semibold text-green-700 transition-colors hover:bg-green-100">
+                <CheckIcon /> Mark as Complete
+              </button>
+            )}
+
             <button
               onClick={() => {
                 setHighlights([]);
                 setSelection(null);
               }}
-              className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-[13px] font-semibold text-slate-500 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600">
+              className="flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-[13px] font-semibold text-slate-500 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600">
               <MarkerIcon /> Clear all
               <span className="rounded-full bg-slate-200 px-1.5 text-[11px] font-bold text-slate-600">
                 {highlights.length}
@@ -455,6 +528,11 @@ export default function ReadingDetail() {
                 🖊 {highlights.length} highlight{highlights.length !== 1 ? "s" : ""}
               </span>
             )}
+            {isComplete && (
+              <span className="flex items-center gap-1.5 rounded-full border border-green-300 bg-green-100 px-3 py-1.5 text-xs font-semibold text-green-800">
+                <CheckIcon className="h-3.5 w-3.5" /> Completed
+              </span>
+            )}
           </div>
 
           {/* Passage */}
@@ -470,6 +548,23 @@ export default function ReadingDetail() {
 
           {/* Vocabulary Section */}
           {data.vocabulary && <VocabularySection vocabulary={data.vocabulary} />}
+
+          {/* Bottom completion CTA */}
+          <div className="flex justify-center">
+            {isComplete ? (
+              <button
+                onClick={handleClearComplete}
+                className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-6 py-3 text-sm font-semibold text-slate-500 shadow-[0_2px_8px_rgba(0,0,0,0.04)] transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600">
+                Clear completion status
+              </button>
+            ) : (
+              <button
+                onClick={handleMarkComplete}
+                className="flex items-center gap-2 rounded-xl border border-green-200 bg-green-50 px-6 py-3 text-sm font-bold text-green-700 shadow-[0_2px_8px_rgba(0,0,0,0.04)] transition-colors hover:bg-green-100">
+                <CheckIcon /> Mark this passage as complete
+              </button>
+            )}
+          </div>
         </main>
 
         {/* Popup */}
