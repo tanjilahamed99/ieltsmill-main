@@ -38,20 +38,24 @@ const RejectedPage = () => (
 );
 
 const PrivateRoute = ({ children, allowedRoles }) => {
-  const [user, setuser] = useState(null);
+  const [user, setUser] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isAuthorized, setIsAuthorized] = useState(false);
   const router = useRouter();
 
   useEffect(() => {
     const fetchUser = async () => {
-      const { data } = await myData();
-      setuser(data);
-      setIsLoading(false);
+      try {
+        const { data } = await myData();
+        setUser(data);
+      } catch (error) {
+        setUser(null);
+      } finally {
+        setIsLoading(false);
+      }
     };
     fetchUser();
   }, []);
-
-  const [isAuthorized, setIsAuthorized] = useState(false);
 
   useEffect(() => {
     // WAIT AUTH LOADING
@@ -85,7 +89,6 @@ const PrivateRoute = ({ children, allowedRoles }) => {
       } else {
         router.push("/dashboard");
       }
-
       return;
     }
 
@@ -124,8 +127,10 @@ export const AdminRoute = ({ children }) => (
   <PrivateRoute allowedRoles={["admin"]}>{children}</PrivateRoute>
 );
 
+// FIX: removed "admin" from allowedRoles so an admin visiting /dashboard
+// gets redirected to /admin instead of being allowed to view the user dashboard
 export const UserRoute = ({ children }) => (
-  <PrivateRoute allowedRoles={["user", "admin"]}>{children}</PrivateRoute>
+  <PrivateRoute allowedRoles={["user"]}>{children}</PrivateRoute>
 );
 
 export default PrivateRoute;
