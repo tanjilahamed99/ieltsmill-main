@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, Suspense } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -592,7 +592,10 @@ function TypeTabs({ active, onChange }) {
 }
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
-const SelfPractice = () => {
+// Split into an inner component + Suspense wrapper: useSearchParams() opts
+// the page out of static prerendering unless it's inside a <Suspense>
+// boundary, which Next.js enforces at build time.
+function SelfPracticeContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -702,6 +705,12 @@ const SelfPractice = () => {
       `}</style>
     </div>
   );
-};
+}
 
-export default SelfPractice;
+export default function SelfPractice() {
+  return (
+    <Suspense fallback={null}>
+      <SelfPracticeContent />
+    </Suspense>
+  );
+}
