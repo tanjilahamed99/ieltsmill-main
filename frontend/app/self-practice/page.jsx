@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import Navbar from "../../components/Navbar/Navbar";
 import { selfPracticeList } from "../../action/student";
 const Footer = dynamic(() => import("../../components/Footer/Footer"));
@@ -61,12 +62,6 @@ const WRITING_CATEGORIES = [
 ];
 
 const DIFFICULTIES = ["Easy", "Medium", "Hard", "Expert"];
-
-// ─── Fonts (font-family isn't in the default Tailwind theme, so it's kept as a
-// single tiny raw <style> block below alongside the shimmer keyframes — both
-// are things Tailwind utility classes genuinely can't express without a
-// tailwind.config.js change). Font family itself is still applied via Tailwind
-// arbitrary-value classes, e.g. font-['Lora',_serif]. ─────────────────────────
 
 // ─── Icons ────────────────────────────────────────────────────────────────────
 const BookIcon = () => (
@@ -303,9 +298,6 @@ function PracticeCard({ item, type }) {
           </span>
         )}
         <div className="flex items-center justify-between">
-          {/* <span className="rounded-full bg-slate-100 px-2.5 py-[3px] text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-            {item.category}
-          </span> */}
           <span
             className="rounded-full px-2.5 py-[3px] text-[11px] font-semibold"
             style={{
@@ -417,12 +409,18 @@ function Pagination({ pagination, onPageChange }) {
 }
 
 // ─── Practice Section ─────────────────────────────────────────────────────────
-function PracticeSection({ type, icon, title, color, description }) {
+// `initialPage` comes from the URL (?page=) so a section re-mounted after
+// navigating back from a detail page picks up where the user left off,
+// instead of always starting over at page 1.
+function PracticeSection({ type, icon, title, color, description, initialPage = 1 }) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [pagination, setPagination] = useState({
-    page: 1,
+    page: initialPage,
     limit: 20,
     total: 0,
     pages: 0,
@@ -450,12 +448,22 @@ function PracticeSection({ type, icon, title, color, description }) {
     [type],
   );
 
+  // Load the page the URL says we were on, once, on mount — not always page 1.
   useEffect(() => {
-    loadPage(1);
-  }, [loadPage]);
+    loadPage(initialPage);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handlePageChange = (pageNum) => {
     loadPage(pageNum);
+
+    // Keep the URL in sync so returning from a detail page (via router.back())
+    // lands back on this exact page instead of resetting to page 1.
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("type", type);
+    params.set("page", String(pageNum));
+    router.replace(`/self-practice?${params.toString()}`, { scroll: false });
+
     document
       .getElementById(`section-${type}`)
       ?.scrollIntoView({ behavior: "smooth" });
@@ -585,7 +593,25 @@ function TypeTabs({ active, onChange }) {
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 const SelfPractice = () => {
-  const [activeType, setActiveType] = useState("reading");
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
+  // Read the active tab and page straight from the URL so a fresh mount
+  // (e.g. after router.back() from a detail page) restores exactly where
+  // the user was, instead of always defaulting to reading / page 1.
+  const [activeType, setActiveType] = useState(
+    searchParams.get("type") === "writing" ? "writing" : "reading",
+  );
+  const initialPage = parseInt(searchParams.get("page"), 10) || 1;
+
+  const handleTypeChange = (type) => {
+    setActiveType(type);
+    // Switching tabs resets to page 1 for that tab.
+    const params = new URLSearchParams();
+    params.set("type", type);
+    params.set("page", "1");
+    router.replace(`/self-practice?${params.toString()}`, { scroll: false });
+  };
 
   return (
     <div className="min-h-screen bg-slate-50 font-['DM_Sans',_sans-serif]">
@@ -637,7 +663,7 @@ const SelfPractice = () => {
               </div>
             </div>
           </div>
-          <TypeTabs active={activeType} onChange={setActiveType} />
+          <TypeTabs active={activeType} onChange={handleTypeChange} />
         </div>
 
         {/* Content */}
@@ -649,6 +675,7 @@ const SelfPractice = () => {
               title="Reading"
               color="#1D4ED8"
               description="Academic & General Training passages with comprehension questions"
+              initialPage={initialPage}
             />
           )}
           {activeType === "writing" && (
@@ -658,6 +685,7 @@ const SelfPractice = () => {
               title="Writing"
               color="#7E22CE"
               description="Task 1 & Task 2 prompts with model answers and evaluation criteria"
+              initialPage={initialPage}
             />
           )}
         </div>

@@ -2,9 +2,8 @@
 
 // pages/self-practice/reading/[id].jsx
 import { useState, useRef, useEffect, useCallback } from "react";
-import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
 import Navbar from "../../../../components/Navbar/Navbar";
-import { useParams } from "next/navigation";
 import { selfPracticeById } from "../../../../action/student";
 import { UserRoute } from "../../../../Providers/PrivateRoute";
 
@@ -370,6 +369,7 @@ function VocabularySection({ vocabulary }) {
 // ─── Main page component ──────────────────────────────────────────────────────
 export default function ReadingDetail() {
   const params = useParams();
+  const router = useRouter();
   const id = params.id;
 
   const [data, setData] = useState(null);
@@ -440,6 +440,17 @@ export default function ReadingDetail() {
     setIsComplete(false);
   };
 
+  // Use browser history to go back instead of always navigating to
+  // /self-practice fresh — this is what preserves the list page's
+  // previously selected tab and pagination page (which live in its URL).
+  const handleBack = () => {
+    if (typeof window !== "undefined" && window.history.length > 1) {
+      router.back();
+    } else {
+      router.push("/self-practice");
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center">
@@ -453,11 +464,12 @@ export default function ReadingDetail() {
       <div className="min-h-screen bg-slate-50 font-sans">
         {/* Top bar */}
         <header className="sticky top-0 z-200 flex items-center justify-between gap-4 border-b border-slate-200 bg-white px-7 py-3.5">
-          <Link
-            href="/self-practice"
-            className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-sm font-medium text-slate-500 no-underline hover:text-blue-700">
+          <button
+            type="button"
+            onClick={handleBack}
+            className="flex shrink-0 items-center gap-1.5 whitespace-nowrap border-none bg-transparent p-0 text-sm font-medium text-slate-500 cursor-pointer transition-colors hover:text-blue-700">
             <ChevronLeft /> Back
-          </Link>
+          </button>
 
           <div className="flex min-w-0 flex-1 items-center justify-center gap-2.5">
             <span className="shrink-0 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.75 text-[11px] font-bold tracking-wide text-blue-700">
