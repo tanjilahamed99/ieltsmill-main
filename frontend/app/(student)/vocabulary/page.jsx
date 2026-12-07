@@ -783,59 +783,67 @@ const categories = [
   },
 ];
 
-// ─────────────────────────────────────────────────────────────────
-//  HELPERS
-// ─────────────────────────────────────────────────────────────────
-
 const totalWords = categories.reduce((s, c) => s + c.words.length, 0);
+
+// ─────────────────────────────────────────────────────────────────
+//  WORD CARD  — bigger text
+// ─────────────────────────────────────────────────────────────────
 
 function WordCard({ word, meaning, highlight }) {
   const [flipped, setFlipped] = useState(false);
   const w = word.toLowerCase();
-  const h = highlight.toLowerCase();
+  const h = (highlight || "").toLowerCase();
   const matches = h && (w.includes(h) || meaning.toLowerCase().includes(h));
 
   return (
     <div
       onClick={() => setFlipped((f) => !f)}
       className={`
-        group relative rounded-xl border cursor-pointer select-none
+        group relative rounded-lg border cursor-pointer select-none
         transition-all duration-200 ease-out overflow-hidden
-        ${matches && highlight ? "ring-2 ring-red-400 border-red-300" : "border-[#e5e7eb] hover:border-red-200"}
-        hover:shadow-md hover:shadow-red-50/60 hover:-translate-y-[1px]
-        ${flipped ? "bg-gradient-to-br from-red-500 to-orange-500" : "bg-white hover:bg-red-50/30"}
+        ${
+          matches && highlight
+            ? "ring-2 ring-orange-400 border-orange-300"
+            : "border-slate-200 hover:border-orange-300"
+        }
+        hover:shadow-sm hover:-translate-y-px
+        ${
+          flipped
+            ? "bg-slate-900 border-slate-900"
+            : "bg-white hover:bg-orange-50/30"
+        }
       `}
-      style={{ minHeight: 68 }}>
-      <div className="px-3.5 py-3 flex flex-col gap-1 h-full justify-center">
+      style={{ minHeight: 84 }}
+    >
+      <div className="px-4 py-3.5 flex flex-col gap-1 h-full justify-center">
         {!flipped ? (
           <>
-            <span className="text-sm font-semibold text-[#111827] leading-snug group-hover:text-red-600 transition-colors duration-150">
+            <span className="text-[15px] font-semibold text-slate-900 leading-snug group-hover:text-orange-600 transition-colors">
               {word}
             </span>
-            <span className="text-[11px] text-[#9ca3af] group-hover:text-[#6b7280] transition-colors duration-150">
+            <span className="text-[12px] text-slate-400 group-hover:text-slate-500 transition-colors">
               tap for বাংলা
             </span>
           </>
         ) : (
           <>
-            <span className="text-sm font-bold text-white leading-snug">
+            <span className="text-[16px] font-bold text-white leading-snug">
               {meaning}
             </span>
-            <span className="text-[11px] text-white/70">{word}</span>
+            <span className="text-[12px] text-white/60">{word}</span>
           </>
         )}
       </div>
-      {/* subtle shimmer on hover */}
-      <div
-        className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent
-                      -translate-x-full group-hover:translate-x-full transition-transform duration-700 ease-out pointer-events-none"
-      />
     </div>
   );
 }
 
-function CategorySection({ cat, search }) {
-  const [open, setOpen] = useState(true);
+// ─────────────────────────────────────────────────────────────────
+//  CATEGORY ROW  — bigger title + badges
+// ─────────────────────────────────────────────────────────────────
+
+function CategoryRow({ cat, search, index }) {
+  const [open, setOpen] = useState(false);
 
   const filtered = useMemo(() => {
     if (!search) return cat.words;
@@ -845,58 +853,74 @@ function CategorySection({ cat, search }) {
     );
   }, [cat.words, search]);
 
+  const isOpen = search ? true : open;
+
   if (search && filtered.length === 0) return null;
 
   return (
-    <section
+    <div
       id={cat.id}
-      className="bg-white rounded-2xl border border-[#e5e7eb] overflow-hidden shadow-sm
-                                     hover:shadow-md hover:border-red-100 transition-all duration-300">
-      {/* Header */}
+      className="bg-white rounded-xl border border-slate-200 overflow-hidden transition-all duration-200
+                 hover:border-slate-300 hover:shadow-[0_2px_12px_-4px_rgba(0,0,0,0.08)]"
+    >
       <button
         onClick={() => setOpen((o) => !o)}
-        className="w-full flex items-center gap-4 px-6 py-4 text-left group/hdr hover:bg-red-50/30 transition-colors duration-200">
-        <span className="text-2xl">{cat.emoji}</span>
-        <div className="flex-1 min-w-0">
-          <h2 className="text-base font-bold text-[#111827] group-hover/hdr:text-red-600 transition-colors duration-200">
-            {cat.label}
-          </h2>
-          <p className="text-xs text-[#9ca3af] mt-0.5">
-            {search ? `${filtered.length} of ` : ""}
-            {cat.words.length} words
-          </p>
+        className="w-full flex items-center gap-4 px-5 py-4 text-left group transition-colors duration-150"
+      >
+        <div
+          className={`w-11 h-11 rounded-lg flex items-center justify-center text-xl flex-shrink-0 ${cat.color.icon} border border-transparent group-hover:border-slate-200`}
+        >
+          {cat.emoji}
         </div>
+
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2.5">
+            <span className="text-[12px] font-mono text-slate-300 font-semibold">
+              {String(index + 1).padStart(2, "0")}
+            </span>
+            <h3 className="text-[17px] font-semibold text-slate-900 truncate group-hover:text-slate-700 transition-colors">
+              {cat.label}
+            </h3>
+          </div>
+        </div>
+
         <span
-          className={`shrink-0 px-2.5 py-0.5 rounded-full text-xs font-bold border ${cat.color.tag}`}>
-          {filtered.length}
+          className={`hidden md:inline-flex items-center px-3 py-1 rounded-md text-[12px] font-semibold ${cat.color.tag} border`}
+        >
+          {cat.difficulty || "Core"}
         </span>
-        <span
-          className={`shrink-0 w-8 h-8 rounded-lg flex items-center justify-center transition-all duration-300
-          ${open ? "bg-red-50 text-red-500" : "bg-[#f3f4f6] text-[#9ca3af] group-hover/hdr:bg-red-50 group-hover/hdr:text-red-400"}`}>
+
+        <span className="hidden sm:inline-flex items-center px-3 py-1 rounded-md bg-slate-100 text-slate-600 text-[12px] font-medium">
+          {filtered.length} {filtered.length === 1 ? "word" : "words"}
+        </span>
+
+        <div
+          className={`w-8 h-8 rounded-md flex items-center justify-center transition-all duration-200
+          ${
+            isOpen
+              ? cat.color.chevron
+              : "bg-slate-50 text-slate-400 group-hover:bg-slate-100 group-hover:text-slate-500"
+          }`}
+        >
           <svg
             viewBox="0 0 16 16"
             fill="none"
             stroke="currentColor"
             strokeWidth={2}
-            className={`w-4 h-4 transition-transform duration-300 ${open ? "rotate-180" : ""}`}>
-            <path
-              d="M4 6l4 4 4-4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
+            className={`w-4 h-4 transition-transform duration-300 ${isOpen ? "rotate-180" : ""}`}
+          >
+            <path d="M4 6l4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
-        </span>
+        </div>
       </button>
 
-      {/* Top gradient bar */}
-      <div
-        className={`h-0.5 w-full bg-gradient-to-r ${cat.color.accent} ${open ? "opacity-100" : "opacity-0"} transition-opacity duration-300`}
-      />
+      {!isOpen && (
+        <div className="h-px w-full bg-gradient-to-r from-transparent via-slate-100 to-transparent" />
+      )}
 
-      {/* Words grid */}
-      {open && (
-        <div className="px-6 py-5">
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8 gap-3">
+      {isOpen && (
+        <div className="px-5 pb-5 pt-1">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8 gap-2.5">
             {filtered.map(([word, meaning]) => (
               <WordCard
                 key={word}
@@ -908,194 +932,207 @@ function CategorySection({ cat, search }) {
           </div>
         </div>
       )}
-    </section>
+    </div>
   );
 }
 
 // ─────────────────────────────────────────────────────────────────
-//  MAIN PAGE
+//  MAIN PAGE  — bigger header text
 // ─────────────────────────────────────────────────────────────────
 
 export default function VocabularyPage() {
   const [search, setSearch] = useState("");
-  const [view, setView] = useState("grid"); // grid | list
+  const [activeDifficulty, setActiveDifficulty] = useState("All");
 
-  const visibleCount = useMemo(() => {
-    if (!search) return totalWords;
-    const q = search.toLowerCase();
-    return categories.reduce(
-      (s, c) =>
+  const difficulties = ["All", "Foundation", "Core", "Advanced"];
+
+  const filteredCategories = useMemo(() => {
+    return categories.filter((c) => {
+      const matchesDifficulty =
+        activeDifficulty === "All" || c.difficulty === activeDifficulty;
+      if (!matchesDifficulty) return false;
+      if (!search) return true;
+      const q = search.toLowerCase();
+      return c.words.some(
+        ([w, m]) =>
+          w.toLowerCase().includes(q) || m.toLowerCase().includes(q),
+      );
+    });
+  }, [search, activeDifficulty]);
+
+  const visibleWords = useMemo(() => {
+    return filteredCategories.reduce((s, c) => {
+      if (!search) return s + c.words.length;
+      const q = search.toLowerCase();
+      return (
         s +
         c.words.filter(
           ([w, m]) =>
             w.toLowerCase().includes(q) || m.toLowerCase().includes(q),
-        ).length,
-      0,
-    );
-  }, [search]);
+        ).length
+      );
+    }, 0);
+  }, [filteredCategories, search]);
 
   return (
-    <div className="-mx-4 sm:-mx-6 -my-6 sm:-my-8 bg-[#f9fafb]">
-      {/* ══════════ HERO ══════════ */}
-      <div className="w-full bg-[#0f172a] relative overflow-hidden">
-        <div
-          className="pointer-events-none absolute -top-32 right-0 w-[600px] h-[600px] rounded-full opacity-[0.12]"
-          style={{
-            background: "radial-gradient(circle, #ef4444 0%, transparent 65%)",
-          }}
-        />
-        <div
-          className="pointer-events-none absolute bottom-0 left-1/4 w-[400px] h-[400px] rounded-full opacity-[0.06]"
-          style={{
-            background: "radial-gradient(circle, #f97316 0%, transparent 65%)",
-          }}
-        />
-
-        <div className="relative w-full max-w-[1700px] mx-auto px-6 sm:px-10 lg:px-16 pt-12 pb-0">
-          <div className="flex items-center gap-2 mb-4">
-            <span className="w-2 h-2 rounded-full bg-gradient-to-br from-red-500 to-orange-500" />
-            <span className="text-xs font-semibold uppercase tracking-widest text-red-400">
-              Vocabulary
-            </span>
-          </div>
-
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8">
+    <div className="min-h-screen bg-slate-50">
+      {/* ═══════════ HEADER ═══════════ */}
+      <header className="bg-white border-b border-slate-200 sticky top-0 z-10">
+        <div className="px-6 lg:px-10 py-4">
+          <div className="flex items-center justify-between gap-6">
             <div>
-              <h1 className="text-4xl sm:text-5xl font-bold text-white leading-tight mb-3">
-                IELTS{" "}
-                <span className="bg-gradient-to-r from-red-400 to-orange-400 bg-clip-text text-transparent">
-                  Vocabulary Bank
+              <div className="flex items-center gap-2.5 mb-1">
+                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-orange-500 to-red-500 flex items-center justify-center">
+                  <span className="text-white text-sm font-bold">V</span>
+                </div>
+                <h1 className="text-xl font-bold text-slate-900">Vocabulary</h1>
+                <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-500 text-[11px] font-semibold">
+                  {categories.length} CATEGORIES
                 </span>
-              </h1>
-              <p className="text-white/50 text-base max-w-2xl leading-relaxed">
-                {totalWords}+ essential words organized by topic — with Bengali
-                (বাংলা) meanings. Tap any card to reveal the translation.
+                <span className="px-2 py-0.5 rounded-md bg-orange-50 text-orange-600 border border-orange-200 text-[11px] font-semibold">
+                  {totalWords} WORDS
+                </span>
+              </div>
+              <p className="text-[13px] text-slate-500">
+                IELTS vocabulary bank with বাংলা meanings — tap any card to flip
               </p>
             </div>
 
-            {/* Stats */}
-            <div className="flex flex-wrap gap-3 lg:shrink-0">
-              {[
-                { v: totalWords + "+", l: "Total Words" },
-                { v: categories.length, l: "Categories" },
-                { v: "Tap", l: "Flip Cards" },
-                { v: "বাংলা", l: "Meanings" },
-              ].map((s) => (
-                <div
-                  key={s.l}
-                  className="bg-white/5 border border-white/10 rounded-xl px-5 py-3 text-center min-w-[80px]
-                             hover:bg-white/10 transition-all duration-200 cursor-default">
-                  <p className="text-lg font-bold bg-gradient-to-r from-red-400 to-orange-400 bg-clip-text text-transparent">
-                    {s.v}
-                  </p>
-                  <p className="text-white/40 text-[11px] mt-0.5 font-medium">
-                    {s.l}
-                  </p>
-                </div>
-              ))}
+            <div className="hidden md:flex items-center gap-2 flex-1 max-w-md">
+              <div className="relative flex-1">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
+                  <svg
+                    viewBox="0 0 20 20"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={1.8}
+                    className="w-4 h-4"
+                  >
+                    <circle cx="9" cy="9" r="6" />
+                    <path d="M15 15l-3-3" strokeLinecap="round" />
+                  </svg>
+                </span>
+                <input
+                  type="text"
+                  placeholder="Search English or বাংলা…"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm
+                             focus:outline-none focus:bg-white focus:ring-2 focus:ring-orange-100 focus:border-orange-300
+                             text-slate-900 placeholder:text-slate-400 transition-all"
+                />
+              </div>
             </div>
           </div>
-
-          {/* Quick-jump category pills */}
-          <div className="flex flex-wrap gap-2 pb-6 border-t border-white/10 pt-5">
-            <span className="text-white/30 text-xs font-semibold self-center mr-1">
-              Jump to:
-            </span>
-            {categories.map((c) => (
-              <a
-                key={c.id}
-                href={`#${c.id}`}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/5 border border-white/10
-                           text-white/50 text-xs font-medium hover:bg-white/10 hover:text-white/80
-                           hover:border-white/20 transition-all duration-200">
-                <span>{c.emoji}</span>
-                <span>{c.label}</span>
-              </a>
-            ))}
-          </div>
         </div>
-      </div>
 
-      {/* ══════════ TOOLBAR ══════════ */}
-      <div className="w-full max-w-[1700px] mx-auto px-6 sm:px-10 lg:px-16">
-        <div className="py-6 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
-          {/* Search */}
-          <div className="relative flex-1">
-            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[#9ca3af]">
-              <svg
-                viewBox="0 0 20 20"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={1.8}
-                className="w-4 h-4">
-                <circle cx="9" cy="9" r="6" />
-                <path d="M15 15l-3-3" strokeLinecap="round" />
-              </svg>
+        <div className="px-6 lg:px-10 border-t border-slate-100">
+          <div className="flex items-center gap-2 py-3 overflow-x-auto">
+            <span className="text-xs font-medium text-slate-400 uppercase tracking-wider mr-1 shrink-0">
+              Level:
             </span>
-            <input
-              type="text"
-              placeholder="Search English or বাংলা…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-11 pr-10 py-3 bg-white border border-[#e5e7eb] rounded-xl text-sm
-                         focus:outline-none focus:ring-2 focus:ring-red-200 focus:border-red-400
-                         text-[#111827] placeholder:text-[#9ca3af] transition-all duration-200 shadow-sm"
-            />
-            {search && (
+            {difficulties.map((d) => (
               <button
-                onClick={() => setSearch("")}
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-[#e5e7eb]
-                           hover:bg-red-100 flex items-center justify-center transition-colors duration-150">
-                <svg
-                  viewBox="0 0 12 12"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={2}
-                  className="w-3 h-3 text-[#6b7280]">
-                  <path d="M3 3l6 6M9 3l-6 6" strokeLinecap="round" />
-                </svg>
+                key={d}
+                onClick={() => setActiveDifficulty(d)}
+                className={`shrink-0 px-3.5 py-1.5 rounded-md text-[13px] font-medium transition-all
+                  ${
+                    activeDifficulty === d
+                      ? "bg-slate-900 text-white"
+                      : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+                  }`}
+              >
+                {d}
               </button>
-            )}
-          </div>
-
-          {/* Results count */}
-          <div className="flex items-center gap-2 bg-white border border-[#e5e7eb] rounded-xl px-4 py-3 shadow-sm shrink-0">
-            <span className="w-2 h-2 rounded-full bg-gradient-to-br from-red-500 to-orange-500" />
-            <span className="text-sm text-[#374151]">
-              <span className="font-bold text-[#111827]">{visibleCount}</span>
-              <span className="text-[#9ca3af]"> / {totalWords} words</span>
+            ))}
+            <div className="flex-1" />
+            <span className="text-[13px] text-slate-400 shrink-0">
+              {visibleWords} of {totalWords} words
             </span>
           </div>
         </div>
+      </header>
+
+      {/* Mobile search */}
+      <div className="md:hidden px-4 py-3 bg-white border-b border-slate-200">
+        <input
+          type="text"
+          placeholder="Search English or বাংলা…"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:bg-white focus:border-orange-300"
+        />
       </div>
 
-      {/* ══════════ CATEGORIES ══════════ */}
-      <div className="w-full max-w-[1700px] mx-auto px-6 sm:px-10 lg:px-16 pb-16 space-y-5">
-        {categories.map((cat) => (
-          <CategorySection key={cat.id} cat={cat} search={search} />
-        ))}
+      {/* ═══════════ CONTENT ═══════════ */}
+      <div className="px-6 lg:px-10 py-6 max-w-[1400px] mx-auto">
+        {/* Progress strip */}
+        <div className="mb-5 flex items-center gap-4 p-4 bg-white rounded-xl border border-slate-200">
+          <div className="flex items-center gap-3 shrink-0">
+            <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-orange-500 to-red-500 flex items-center justify-center">
+              <svg viewBox="0 0 20 20" fill="white" className="w-5 h-5">
+                <path d="M10 2l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4L2.2 7.7l5.4-.8z" />
+              </svg>
+            </div>
+            <div>
+              <p className="text-sm font-semibold text-slate-900">
+                Your vocabulary bank
+              </p>
+              <p className="text-xs text-slate-500">
+                Tap any category to expand · tap a card to flip বাংলা
+              </p>
+            </div>
+          </div>
+          <div className="flex-1 flex items-center gap-2.5 min-w-0">
+            <div className="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
+              <div className="h-full w-0 bg-gradient-to-r from-orange-500 to-red-500 rounded-full" />
+            </div>
+            <span className="text-xs font-medium text-slate-500 shrink-0">
+              0 / {totalWords} learned
+            </span>
+          </div>
+        </div>
+
+        {/* Category list */}
+        <div className="space-y-3">
+          {filteredCategories.map((cat) => (
+            <CategoryRow
+              key={cat.id}
+              cat={cat}
+              search={search}
+              index={categories.indexOf(cat)}
+            />
+          ))}
+        </div>
 
         {/* Empty state */}
-        {visibleCount === 0 && (
-          <div className="flex flex-col items-center justify-center py-24 text-center">
-            <div className="w-16 h-16 rounded-2xl bg-white border border-[#e5e7eb] flex items-center justify-center mb-4 text-2xl">
+        {filteredCategories.length === 0 && (
+          <div className="flex flex-col items-center justify-center py-20 text-center bg-white rounded-xl border border-slate-200">
+            <div className="w-14 h-14 rounded-xl bg-slate-100 flex items-center justify-center mb-3 text-2xl">
               🔍
             </div>
-            <p className="text-[#374151] font-semibold text-lg mb-1">
+            <p className="text-slate-900 font-semibold text-base mb-1">
               No words found
             </p>
-            <p className="text-[#9ca3af] text-sm">
-              Try searching in English or বাংলা
+            <p className="text-slate-500 text-sm mb-4">
+              Try searching in English or বাংলা, or change the level
             </p>
             <button
-              onClick={() => setSearch("")}
-              className="mt-4 px-5 py-2.5 rounded-xl bg-gradient-to-r from-red-500 to-orange-500
-                         text-white text-sm font-semibold hover:shadow-md hover:shadow-red-200
-                         transition-all duration-200 hover:-translate-y-0.5">
-              Clear search
+              onClick={() => {
+                setSearch("");
+                setActiveDifficulty("All");
+              }}
+              className="px-5 py-2 rounded-lg bg-slate-900 text-white text-sm font-medium hover:bg-slate-800 transition-colors"
+            >
+              Reset filters
             </button>
           </div>
         )}
+
+        <div className="mt-8 pt-6 border-t border-slate-200 flex items-center justify-between text-xs text-slate-400">
+          <span>Tap-to-flip cards · বাংলা meanings · IELTS topic vocabulary</span>
+          <span>Band 7+ resources</span>
+        </div>
       </div>
     </div>
   );
