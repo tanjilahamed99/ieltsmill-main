@@ -1,0 +1,40 @@
+const { Router } = require("express");
+const test = require("../controllers/test.controller");
+const series = require("../controllers/series.controller");
+const attempt = require("../controllers/attempt.controller");
+const article = require("../controllers/article.controller");
+const { protect } = require("../middleware/auth.middleware");
+const {
+  requireApproved,
+  requireAccess,
+} = require("../middleware/access.middleware");
+
+const router = Router();
+
+// Everything under /api/test needs a signed-in, approved student.
+// Each route group below also needs its page key (see config/access.js).
+router.use(protect, requireApproved);
+
+const fullTest = requireAccess("full-test");
+const articleAccess = requireAccess("article");
+
+// Fixed paths first. The "/:type" routes at the bottom match any single
+// word, so they must come last or they would swallow these.
+router.get("/series", fullTest, series.getTestSeries);
+
+router.get("/article/:type", articleAccess, article.getArticles);
+router.get("/article/:type/:id", articleAccess, article.getArticleById);
+
+// The dashboard lists a student's own attempts, so listing needs no page key.
+router.get("/attempts", attempt.getTestAttempts);
+router.post("/attempts/start", fullTest, attempt.startTestAttempt);
+router.put("/attempts/:attemptId/save", fullTest, attempt.saveTestAttempt);
+router.get("/attempts/:attemptId/result", fullTest, attempt.getTestAttemptResult);
+router.post("/attempts/:attemptId/submit", fullTest, attempt.submitTestAttempt);
+
+router.get("/totalAttempt/:userId", attempt.getTotalAttempt);
+
+router.get("/:type", fullTest, test.getTestsByType);
+router.get("/:type/:id", fullTest, test.getTestById);
+
+module.exports = router;
