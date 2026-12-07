@@ -1065,7 +1065,7 @@ export default function VocabularyPage() {
       </div>
 
       {/* ═══════════ CONTENT ═══════════ */}
-      <div className="px-6 lg:px-10 py-6 max-w-[1400px] mx-auto">
+      <div className="px-6 lg:px-0 py-6 max-w-[1400px] mx-auto">
         {/* Progress strip */}
         <div className="mb-5 flex items-center gap-4 p-4 bg-white rounded-xl border border-slate-200">
           <div className="flex items-center gap-3 shrink-0">
