@@ -11,3 +11,14 @@ export const getTestSession = ({ testId }) => {
 export const deleteTestSession = ({ testId }) => {
   return API.delete(`/test/test-sessions/${testId}`);
 };
+
+export const writingList = ({ part = 1, type, page = 1, limit = 10, q }) => {
+  const params = new URLSearchParams({ page, limit });
+  if (type && type !== "all") params.set("type", type);
+  if (q) params.set("q", q);
+  return API.get(`/test/writing/part${part}?${params.toString()}`);
+};
+
+export const writingById = ({ part, testNumber }) => {
+  return API.get(`/test/writing/part${part}/${testNumber}`);
+};

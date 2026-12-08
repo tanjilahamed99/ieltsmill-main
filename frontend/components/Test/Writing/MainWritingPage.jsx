@@ -169,18 +169,6 @@ const MainWritingPage = ({
 
       {phase !== "intro" && !showCompletion && (
         <>
-          {/* ── TOP BAR ── */}
-          {!focusMode && (
-            <div className="flex items-center bg-[#f8d7da] border-b border-[#f0b8be] px-3 h-9 flex-shrink-0">
-              <div className="w-6 h-6 bg-[#c0392b] text-white text-[13px] font-bold flex items-center justify-center rounded-[3px] flex-shrink-0">
-                M
-              </div>
-              <div className="flex-1 text-center text-[12px] sm:text-[13px] text-gray-600 truncate px-2">
-                Full-Test Writing Test {testId} (Online Test)
-              </div>
-            </div>
-          )}
-
           {/* ── SUB BAR ── */}
           <div className="flex items-center gap-2 bg-white border-b border-gray-200 px-3 h-[34px] flex-shrink-0">
             {/* Focus toggle */}

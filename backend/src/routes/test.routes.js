@@ -3,6 +3,7 @@ const test = require("../controllers/test.controller");
 const series = require("../controllers/series.controller");
 const attempt = require("../controllers/attempt.controller");
 const article = require("../controllers/article.controller");
+const writing = require("../controllers/writing.controller");
 const { protect } = require("../middleware/auth.middleware");
 const {
   requireApproved,
@@ -17,6 +18,7 @@ router.use(protect, requireApproved);
 
 const fullTest = requireAccess("full-test");
 const articleAccess = requireAccess("article");
+const writingAccess = requireAccess("writing");
 
 // Fixed paths first. The "/:type" routes at the bottom match any single
 // word, so they must come last or they would swallow these.
@@ -29,12 +31,23 @@ router.get("/article/:type/:id", articleAccess, article.getArticleById);
 router.get("/attempts", attempt.getTestAttempts);
 router.post("/attempts/start", fullTest, attempt.startTestAttempt);
 router.put("/attempts/:attemptId/save", fullTest, attempt.saveTestAttempt);
-router.get("/attempts/:attemptId/result", fullTest, attempt.getTestAttemptResult);
+router.get(
+  "/attempts/:attemptId/result",
+  fullTest,
+  attempt.getTestAttemptResult,
+);
 router.post("/attempts/:attemptId/submit", fullTest, attempt.submitTestAttempt);
 
 router.get("/totalAttempt/:userId", attempt.getTotalAttempt);
 
-router.get("/:type", fullTest, test.getTestsByType);
-router.get("/:type/:id", fullTest, test.getTestById);
+// router.get("/:type", fullTest, test.getTestsByType);
+// router.get("/:type/:id", fullTest, test.getTestById);
+
+router.get("/writing/:part", writing.getWritingTests);
+router.get(
+  "/writing/:part/:testNumber",
+  writingAccess,
+  writing.getWritingTestById,
+);
 
 module.exports = router;

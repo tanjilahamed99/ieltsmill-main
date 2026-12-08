@@ -101,3 +101,9 @@ export const articleList = (type, page) => {
 export const articleById = ({ id, type }) => {
   return API.get(`/test/article/${type}/${id}`);
 };
+export const getPublicWritingTest = ({ id, type }) => {
+  return API.get(`/test/article/${type}/${id}`);
+};
+export const getMyWritingAttempts = ({ id, type }) => {
+  return API.get(`/test/article/${type}/${id}`);
+};
