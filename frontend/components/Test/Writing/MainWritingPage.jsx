@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useTestStore } from "@/features/Useteststore";
 import { useExitGuard } from "@/hooks/Useexitguard";
@@ -47,10 +47,23 @@ const MainWritingPage = ({
   WRITING_PIE_EMISSIONS,
   WRITING_PIE_ENERGY,
   WRITING_LINE,
+  hideTopBar = false,
+  singlePart = false,
+  partIndex = 0,
+  onExit, // NEW: Callback to exit full screen mode
 }) => {
   const router = useRouter();
+
+  // Guard: Ensure WRITING_PART is always an array to prevent crashes
+  const PARTS = useMemo(() => {
+    if (Array.isArray(WRITING_PART) && WRITING_PART.length > 0) {
+      return WRITING_PART;
+    }
+    return []; 
+  }, [WRITING_PART]);
+
   const [phase, setPhase] = useState("intro");
-  const [activePart, setActivePart] = useState(0);
+  const [activePart, setActivePart] = useState(partIndex);
   const [answers, setAnswers] = useState(["", ""]);
   const [timeLeft, setTimeLeft] = useState(TOTAL_SEC);
   const [showResult, setShowResult] = useState(false);
@@ -58,6 +71,7 @@ const MainWritingPage = ({
   const [showCompletion, setShowCompletion] = useState(false);
   const [focusMode, setFocusMode] = useState(false);
   const [promptOpen, setPromptOpen] = useState(false);
+  
   const submitted = phase === "done";
   const { split, containerRef, onMouseDown } = useDivider(48);
 
@@ -89,10 +103,16 @@ const MainWritingPage = ({
     saveAllAnswers("writing", { part_1: answers[0], part_2: answers[1] });
     submitSection("writing");
     setPhase("done");
-    setTimeout(() => {
-      router.push(`/full-test/${testId}`);
-    }, 2000);
-  }, [answers, saveAllAnswers, submitSection, testId, router]);
+    
+    // If we have a custom exit handler (like closing an overlay), use it
+    if (onExit) {
+      onExit();
+    } else {
+      setTimeout(() => {
+        router.push(`/full-test/${testId}`);
+      }, 2000);
+    }
+  }, [answers, saveAllAnswers, submitSection, testId, router, onExit]);
 
   const { guardedPush } = useExitGuard({
     active: guardActive,
@@ -123,7 +143,6 @@ const MainWritingPage = ({
     return () => clearInterval(id);
   }, [phase, timeLeft]);
 
-  // Reset prompt panel when switching parts on mobile
   useEffect(() => {
     setPromptOpen(false);
   }, [activePart]);
@@ -139,15 +158,45 @@ const MainWritingPage = ({
 
   const handleViewResults = () => {
     setShowCompletion(false);
-    router.push(`/full-test/${testId}`);
+    if (onExit) {
+      onExit(); // Go back to the review page
+    } else {
+      router.push(`/full-test/${testId}`);
+    }
   };
 
-  const part = WRITING_PART[activePart];
+  // Safe part access
+  const part = PARTS[activePart] ?? PARTS[0];
 
-  // Unique zone IDs per part so highlights don't bleed across parts
+  // If still no part, render a friendly message instead of crashing
+  if (!part) {
+    return (
+      <div className="flex h-screen items-center justify-center bg-white px-6 text-center">
+        <div>
+          <p className="text-sm font-semibold text-slate-900">
+            No writing part data found.
+          </p>
+          <button onClick={onExit} className="mt-4 text-sm text-blue-600 hover:underline">
+            Go back
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const PARTS_FOR_MODALS = useMemo(
+    () => (singlePart ? [part] : PARTS),
+    [singlePart, PARTS, part],
+  );
+  const ANSWERS_FOR_MODALS = useMemo(
+    () => (singlePart ? [answers[activePart]] : answers),
+    [singlePart, answers, activePart],
+  );
+
   const promptZoneId = `prompt-part-${activePart}`;
+
   return (
-    <div className=" bg-white h-screen flex flex-col overflow-hidden text-[#1a1a1a]">
+    <div className="bg-white h-screen flex flex-col overflow-hidden text-[#1a1a1a]">
       {/* MODALS */}
       {phase === "intro" && (
         <IntroModal
@@ -156,22 +205,50 @@ const MainWritingPage = ({
           type={"writing"}
         />
       )}
-      {showResult && <ResultModal answers={answers} PARTS={WRITING_PART} />}
+      {showResult && (
+        <ResultModal answers={ANSWERS_FOR_MODALS} PARTS={PARTS_FOR_MODALS} />
+      )}
       {showCompletion && <CompletionModal onViewResults={handleViewResults} />}
       {showConfirm && !showResult && !showCompletion && (
         <ConfirmModal
-          answers={answers}
+          answers={ANSWERS_FOR_MODALS}
           onConfirm={handleConfirm}
           onCancel={() => setShowConfirm(false)}
-          PARTS={WRITING_PART}
+          PARTS={PARTS_FOR_MODALS}
         />
       )}
 
       {phase !== "intro" && !showCompletion && (
         <>
+          {/* ── TOP BAR (Optional) ── */}
+          {!hideTopBar && !focusMode && (
+            <div className="flex items-center bg-[#f8d7da] border-b border-[#f0b8be] px-3 h-9 flex-shrink-0">
+              <div className="w-6 h-6 bg-[#c0392b] text-white text-[13px] font-bold flex items-center justify-center rounded-[3px] flex-shrink-0">
+                M
+              </div>
+              <div className="flex-1 text-center text-[12px] sm:text-[13px] text-gray-600 truncate px-2">
+                Full-Test Writing Test {testId} (Online Test)
+              </div>
+            </div>
+          )}
+
           {/* ── SUB BAR ── */}
           <div className="flex items-center gap-2 bg-white border-b border-gray-200 px-3 h-[34px] flex-shrink-0">
-            {/* Focus toggle */}
+            
+            {/* EXIT BUTTON (Only shows if onExit prop is provided) */}
+            {onExit && (
+              <button
+                onClick={onExit}
+                className="flex items-center gap-1.5 border border-red-200 text-red-600 bg-red-50 rounded text-[12px] px-2 sm:px-2.5 py-[3px] hover:bg-red-100 transition-colors flex-shrink-0 mr-2"
+              >
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                  <path d="M19 12H5M12 19l-7-7 7-7" />
+                </svg>
+                <span className="hidden sm:inline">Exit</span>
+              </button>
+            )}
+
+            {/* Focus Toggle */}
             <button
               onClick={() => setFocusMode((f) => !f)}
               className="flex items-center gap-1.5 border border-gray-300 rounded bg-white text-gray-700 text-[12px] px-2 sm:px-2.5 py-[3px] cursor-pointer hover:bg-gray-50 transition-colors flex-shrink-0">
@@ -205,7 +282,7 @@ const MainWritingPage = ({
               </span>
             </div>
 
-            {/* Notes button */}
+            {/* Notes Button */}
             <button
               onClick={() => setShowNotesPanel(true)}
               className="flex items-center gap-1.5 border border-gray-300 rounded bg-white text-gray-700 text-[12px] px-2 sm:px-2.5 py-[3px] cursor-pointer hover:bg-gray-50 transition-colors relative flex-shrink-0">
@@ -227,7 +304,7 @@ const MainWritingPage = ({
               )}
             </button>
 
-            {/* Menu stub */}
+            {/* Menu Stub */}
             <button className="border-none bg-transparent cursor-pointer text-gray-500 p-1 flex items-center hover:text-gray-900 flex-shrink-0">
               <svg
                 width="16"
@@ -256,9 +333,7 @@ const MainWritingPage = ({
             </div>
           )}
 
-          {/* ── MAIN BODY ── */}
-
-          {/* DESKTOP: side-by-side split layout */}
+          {/* ── DESKTOP: side-by-side split layout ── */}
           <div
             className="hidden md:flex flex-1 overflow-hidden min-h-0"
             ref={containerRef}>
@@ -267,7 +342,6 @@ const MainWritingPage = ({
               className="overflow-y-auto shrink-0 border-r border-gray-200 bg-white"
               style={{ width: `${split}%` }}>
               <div className="px-5 pt-4 pb-14 text-lg  text-[#1a1a1a]">
-                {/* ── HIGHLIGHTABLE PROMPT ── */}
                 <p style={{ whiteSpace: "pre-line" }}>
                   <HighlightableText
                     id={promptZoneId}
@@ -283,7 +357,6 @@ const MainWritingPage = ({
                     {WRITING_BAR && <BarChart {...WRITING_BAR} />}
                     {WRITING_CHANGE && <ChangeTable {...WRITING_CHANGE} />}
                     {WRITING_MAP && <MapPair {...WRITING_MAP} />}
-
                     {WRITING_PIE_ENERGY && (
                       <PieChart
                         title={WRITING_PIE_ENERGY.title}
@@ -296,7 +369,6 @@ const MainWritingPage = ({
                         segments={WRITING_PIE_EMISSIONS.segments}
                       />
                     )}
-
                     {WRITING_TABLE_COFFEE && (
                       <TableChart
                         title={WRITING_TABLE_COFFEE.title}
@@ -311,7 +383,6 @@ const MainWritingPage = ({
                         rows={WRITING_TABLE_TEA.rows}
                       />
                     )}
-
                     {WRITING_LINE && <LineChart {...WRITING_LINE} />}
                   </div>
                 )}
@@ -324,7 +395,7 @@ const MainWritingPage = ({
               onMouseDown={onMouseDown}
               onTouchStart={onMouseDown}>
               <button
-                className="absolute flex flex-row items-center justify-center w-5 h-7 border border-gray-300 rounded-[3px] bg-white cursor-col-resize shadow-sm text-black hover:bg-gray-50 hover:text-black-900"
+                className="absolute flex flex-row items-center justify-center w-5 h-7 border border-gray-300 rounded-[3px] bg-white cursor-col-resize shadow-sm text-black hover:bg-gray-50"
                 onMouseDown={onMouseDown}
                 onTouchStart={onMouseDown}>
                 <svg
@@ -368,7 +439,6 @@ const MainWritingPage = ({
                     readOnly={submitted}
                     spellCheck
                   />
-                  {/* ADD THIS */}
                   <div className="flex items-center justify-between pt-1.5 border-t border-gray-100 mt-1">
                     <span className="text-[11px] text-gray-400">
                       Word Count:{" "}
@@ -393,9 +463,8 @@ const MainWritingPage = ({
             </div>
           </div>
 
-          {/* MOBILE: stacked layout */}
+          {/* ── MOBILE: stacked layout ── */}
           <div className="flex md:hidden flex-col flex-1 overflow-hidden min-h-0">
-            {/* Collapsible prompt panel */}
             <div
               className={`shrink-0 border-b border-gray-200 bg-white overflow-hidden transition-all duration-300 ${promptOpen ? "max-h-[45vh]" : "max-h-0"}`}>
               <div
@@ -406,7 +475,6 @@ const MainWritingPage = ({
                   lineHeight: 1.75,
                   color: "#1a1a1a",
                 }}>
-                {/* ── HIGHLIGHTABLE PROMPT (mobile) ── */}
                 <p style={{ whiteSpace: "pre-line" }}>
                   <HighlightableText
                     id={`${promptZoneId}-mobile`}
@@ -441,7 +509,6 @@ const MainWritingPage = ({
               </div>
             </div>
 
-            {/* Prompt toggle pill */}
             <button
               onClick={() => setPromptOpen((o) => !o)}
               className="shrink-0 flex items-center justify-center gap-1.5 w-full py-1.5 bg-gray-50 border-b border-gray-200 text-[11.5px] font-medium text-gray-600 hover:bg-gray-100 transition-colors">
@@ -458,7 +525,6 @@ const MainWritingPage = ({
               {promptOpen ? "Hide prompt" : "View prompt & charts"}
             </button>
 
-            {/* Answer area */}
             <div className="flex-1 overflow-y-auto bg-white">
               <div className="flex flex-col h-full px-3 py-3">
                 <fieldset className="flex flex-col flex-1 border border-gray-300 rounded-[3px] px-2.5 pt-1.5 pb-2 min-h-0">
@@ -487,18 +553,28 @@ const MainWritingPage = ({
           </div>
 
           {/* ── BOTTOM NAV ── */}
-          <BottomNav
-            active={activePart}
-            setActive={setActivePart}
-            answers={answers}
-            onSubmit={handleSubmitClick}
-            submitted={submitted}
-            PARTS={WRITING_PART}
-          />
+          {singlePart ? (
+            <SinglePartBottomBar
+              onSubmit={handleSubmitClick}
+              submitted={submitted}
+              partLabel={part.label}
+              wordCount={countWords(answers[activePart])}
+              minWords={part.minWords}
+            />
+          ) : (
+            <BottomNav
+              active={activePart}
+              setActive={setActivePart}
+              answers={answers}
+              onSubmit={handleSubmitClick}
+              submitted={submitted}
+              PARTS={PARTS}
+            />
+          )}
         </>
       )}
 
-      {/* ── HIGHLIGHT / NOTE OVERLAYS ── */}
+      {/* ── OVERLAYS ── */}
       {selection && !showNoteModal && (
         <SelectionPopup
           selection={selection}
@@ -529,5 +605,45 @@ const MainWritingPage = ({
     </div>
   );
 };
+
+// ─────────────────────────────────────────────
+//  SINGLE-PART BOTTOM BAR
+// ─────────────────────────────────────────────
+function SinglePartBottomBar({ onSubmit, submitted, partLabel, wordCount, minWords }) {
+  const met = wordCount >= minWords;
+  return (
+    <div className="shrink-0 bg-white border-t border-gray-200 w-full">
+      <div className="flex items-center w-full h-12 px-3 gap-2">
+        <div className="flex items-center gap-2 shrink-0">
+          <span className="px-2.5 py-1 rounded-md bg-gray-100 text-gray-700 text-[12px] font-bold">
+            {partLabel}
+          </span>
+          <span
+            className={`text-[12px] font-medium ${
+              met ? "text-green-600" : "text-gray-500"
+            }`}>
+            {wordCount} / {minWords} words {met ? "✓" : ""}
+          </span>
+        </div>
+        <div className="flex-1" />
+        <button
+          onClick={onSubmit}
+          disabled={submitted}
+          className="flex items-center justify-center gap-1.5 h-8 px-4 shrink-0 bg-[#1a3b6e] hover:bg-[#0f2a52] disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold rounded transition-colors">
+          <span className="text-[12.5px]">Submit</span>
+          <svg
+            width="13"
+            height="13"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.5">
+            <path d="M5 12h14M12 5l7 7-7 7" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  );
+}
 
 export default MainWritingPage;

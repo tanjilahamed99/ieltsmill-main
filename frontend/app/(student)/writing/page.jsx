@@ -10,10 +10,6 @@ import React, {
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { writingList } from "@/action/test"; // adjust to wherever your test API file lives
 
-// ─────────────────────────────────────────────
-//  SYNONYM DATA (static)
-// ─────────────────────────────────────────────
-
 const synonyms = [
   { no: 1, word: "Important", s1: "crucial", s2: "vital", s3: "essential", s4: "significant" },
   { no: 2, word: "Increase", s1: "rise", s2: "grow", s3: "escalate", s4: "surge" },
@@ -63,10 +59,6 @@ const synonyms = [
   { no: 49, word: "Responsibility", s1: "duty", s2: "obligation", s3: "accountability", s4: "role" },
   { no: 50, word: "Future", s1: "coming years", s2: "long term", s3: "upcoming period", s4: "Long run" },
 ];
-
-// ─────────────────────────────────────────────
-//  CONFIG
-// ─────────────────────────────────────────────
 
 const PAGE_SIZE = 10;
 

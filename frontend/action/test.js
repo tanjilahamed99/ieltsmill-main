@@ -22,3 +22,6 @@ export const writingList = ({ part = 1, type, page = 1, limit = 10, q }) => {
 export const writingById = ({ part, testNumber }) => {
   return API.get(`/test/writing/part${part}/${testNumber}`);
 };
+export const getMyWritingAttempts = ({ part, testNumber }) => {
+  return API.get(`/test/writing/part${part}/${testNumber}`);
+};
