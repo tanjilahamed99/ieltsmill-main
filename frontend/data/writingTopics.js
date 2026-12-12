@@ -559,3 +559,84 @@ export const task2Topics = [
       "Find job satisfaction, work in good conditions, achieve career goals, gain professional experience, ensure financial stability, plan for the future.",
   },
 ];
+
+// ─────────────────────────────────────────────────────────────────
+//  @/data/writingTopics.js
+// ─────────────────────────────────────────────────────────────────
+
+// 1. The Idea Bank mapped EXACTLY to your seed file's topics
+export const IDEA_BANK = {
+  // --- Matches exact seed topics ---
+  "Advertising": {
+    pos: { ts: "Useful information – products and services", ex: "Product features – prices – availability", dev: "Compare products – needs – budgets", example: "Smartphone – prices – specifications", con: "Informed decisions – unsuitable products" },
+    neg: { ts: "Encourage – unnecessary purchases", ex: "Persuasive language – attractive visuals – artificial demand", dev: "Spend money – influenced – actual requirements", example: "Smartphone – newer model – advanced features", con: "Excessive advertising – unnecessary spending – financial difficulties" }
+  },
+  "Online shopping": {
+    pos: { ts: "Hassle-free solution – managing everyday activities", ex: "Access services – from home - physical locations", dev: "Save time – avoid travelling – daily responsibilities", example: "Bank – transfer money – pay bills", con: "Convenient – reduce time and effort" },
+    neg: { ts: "Victims of online fraud", ex: "Misleading pictures – counterfeit, damaged products", dev: "Financial loss", example: "Purchasing items that look different in reality", con: "Financial loss, trust issues" }
+  },
+  "Social media": {
+    pos: { ts: "Makes communication easier and faster", ex: "Contact friends and family - messaging and video calls", dev: "Maintain close relationships – different countries", example: "People working abroad – communicate – video calls", con: "Save travelling costs – maintain relationships" },
+    neg: { ts: "Addiction – reduced productivity", ex: "Excessive time – scrolling entertaining content – checking notifications", dev: "Neglecting important tasks – poor concentration", example: "Frequently checking Instagram during study time", con: "Poor academic performance – reduced productivity" }
+  },
+  "Artificial intelligence": {
+    pos: { ts: "Improves efficiency – everyday activities", ex: "AI-powered systems – perform tasks automatically", dev: "Save valuable time – reduce human errors", example: "Businesses – AI software – analyse data – handle enquiries", con: "More efficient – reducing human effort" },
+    neg: { ts: "Lead to widespread job losses", ex: "Perform repeated tasks – companies increasingly using AI", dev: "Lose jobs – limited technical skills", example: "Automated customer service – reducing human workers", con: "Serious employment challenges" }
+  },
+  "Working from home": {
+    pos: { ts: "Allows to maintain a better work-life balance", ex: "Flexible working schedules – manage working hours", dev: "Spend quality time – reduce stress", example: "Working parents – look after children – office tasks", con: "Improves well-being – balance responsibilities" },
+    neg: { ts: "Lack of motivation among employees", ex: "No direct supervision – limited interaction", dev: "Lose concentration – delay tasks – reduced productivity", example: "Distracted by household activities", con: "Lower work efficiency – negatively affect job performance" }
+  },
+  "Tourism": {
+    pos: { ts: "Contributes significantly – economic growth", ex: "Spend money – accommodation – transportation", dev: "Generate higher profits – create employment", example: "Cox's Bazar – hotels – restaurants – shops", con: "Strengthening local economy" },
+    neg: { ts: "Serious environmental pollution", ex: "Excessive waste – plastic bottles", dev: "Pollute beaches – damage ecosystems", example: "Plastic wrappers – unsafe for marine animals", con: "Damage environment – threaten wildlife" }
+  },
+  "Urbanisation": {
+    pos: { ts: "Creates better employment opportunities", ex: "Move to cities – wider range of jobs", dev: "Earn higher salaries – improve living standards", example: "Dhaka – garment factories – service industries", con: "Improving financial conditions – better careers" },
+    neg: { ts: "Overpopulation and traffic congestion", ex: "Demand for transportation and public services", dev: "Roads overcrowded – travel time wasted", example: "Dhaka – severe traffic congestion – peak hours", con: "Reduce quality of life – pressure on infrastructure" }
+  },
+  "Traffic congestion": {
+    pos: { ts: "Reduce traffic congestion – urban areas", ex: "People use buses, trains – instead of private cars", dev: "Reach destinations – more quickly and comfortably", example: "Commuters travel by bus – roads less crowded", con: "Reducing traffic congestion" },
+    neg: { ts: "Overcrowded – particularly during peak hours", ex: "Large number of passengers – bus or train", dev: "Stand for long periods – experience discomfort", example: "Commuters struggle to find a seat", con: "Overcrowding – reducing passengers' comfort" }
+  },
+  "Plastic waste": {
+    pos: { ts: "Provide convenient and affordable solutions", ex: "Plastic containers – packaging materials", dev: "Save time – purchase essential goods affordably", example: "Supermarkets – use plastic packaging", con: "Improving convenience" },
+    neg: { ts: "Cause serious environmental pollution", ex: "Disposable bags – plastic waste", dev: "Rivers and oceans polluted – wildlife harmed", example: "Plastic bags consumed by aquatic animals", con: "Damage natural environment" }
+  },
+  "Public health": {
+    pos: { ts: "Create significant economic opportunities", ex: "Talented athletes – earn substantial income", dev: "Financial stability – generate revenue", example: "Football players – club contracts", con: "Valuable financial opportunities" },
+    neg: { ts: "Can cause serious physical health problems", ex: "Intensive training – competitive matches", dev: "Long-term physical problems – injuries", example: "Professional footballers – knee injuries", con: "Threaten athletes' well-being" }
+  },
+  "Child discipline": {
+    pos: { ts: "Helps children understand boundaries", ex: "Clear consequences for bad behaviour", dev: "Learn self-discipline and respect for rules", example: "Time-outs or loss of privileges", con: "Creates a safe and structured environment" },
+    neg: { ts: "Can cause emotional and psychological harm", ex: "Physical punishment or harsh words", dev: "Low self-esteem, anxiety, and fear", example: "Hitting a child for misbehaving", con: "Damages parent-child relationship and trust" }
+  },
+  "Climate change": {
+    pos: { ts: "Governments and large companies have the power to make a real difference", ex: "Implementing strict environmental laws", dev: "Investing in renewable energy and green infrastructure", example: "Factories required to reduce carbon emissions", con: "Large-scale impact on reducing global warming" },
+    neg: { ts: "Individuals can also make a significant difference", ex: "Adopting eco-friendly habits", dev: "Reducing, reusing, and recycling waste", example: "Choosing public transport over private cars", con: "Collective small actions create a massive impact" }
+  },
+
+  // --- Generic fallbacks (if you add more topics later) ---
+  "Genetically modified": {
+    pos: { ts: "Increases agricultural productivity", ex: "Seeds resistant to pests and diseases", dev: "Produce larger quantities – ensure stable food supply", example: "Farmers cultivate GM crops surviving insect attacks", con: "Addressing food shortages" },
+    neg: { ts: "May create potential health and environmental concerns", ex: "Introduced without sufficient research", dev: "Consumers concerned about food safety – affect biodiversity", example: "Uncontrolled cultivation affecting local plant varieties", con: "Careful scientific assessment needed" }
+  },
+  "Consumerism": {
+    pos: { ts: "Contributes to economic growth", ex: "People purchase products regularly", dev: "Generate revenue – create employment", example: "Consumers purchase electronics – companies expand", con: "Supporting businesses – strengthening economy" },
+    neg: { ts: "Encourages unnecessary spending", ex: "Continuously purchase new products for trends", dev: "Develop financial difficulties – struggle to save", example: "Frequently purchase expensive smartphones when existing is usable", con: "Create financial pressure – wasteful spending habits" }
+  }
+};
+
+// 2. Helper function to find matching ideas
+export function getIdeaBankByTopic(topicString) {
+  if (!topicString) return null;
+  
+  // Try exact match
+  if (IDEA_BANK[topicString]) return IDEA_BANK[topicString];
+  
+  // Try partial match (e.g., if backend says "Advertising trends")
+  const key = Object.keys(IDEA_BANK).find((k) =>
+    topicString.toLowerCase().includes(k.toLowerCase())
+  );
+  return key ? IDEA_BANK[key] : null;
+}
