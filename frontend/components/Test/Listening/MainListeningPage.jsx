@@ -11,6 +11,7 @@ import {
   SelectionPopup,
   useHighlightsAndNotes,
   PartAudioBar,
+  HighlightRoot,
 } from "@/components/Test/Listening/AllCompo";
 import IntroModal from "@/components/Test/IntroModal";
 import { BottomNav } from "@/components/Test/BottomNav";
@@ -319,82 +320,102 @@ export default function MainListeningTest({
             <div className="w-full px-4 sm:px-6 lg:px-8 py-6 pb-8 space-y-5">
               {active === 0 && (
                 <>
-                  <PartAudioBar
-                    part={PARTS[0].label.replace("Part ", "")}
-                    qRange={PARTS[0].qRange}
-                    {...audioProps}
-                  />
-                  {listeningQuestions.section1.questions.map((block, idx) => (
-                    <ListeningQuestionBlock
-                      key={idx}
-                      block={block}
-                      highlights={highlights}
-                      onChange={onChange}
-                      onSelect={handleSelect}
-                      submitted={submitted}
-                      vals={vals}
+                  <HighlightRoot
+                    id="part-0"
+                    highlights={highlights}
+                    onSelect={handleSelect}>
+                    <PartAudioBar
+                      part={PARTS[0].label.replace("Part ", "")}
+                      qRange={PARTS[0].qRange}
+                      {...audioProps}
                     />
-                  ))}
+                    {listeningQuestions.section1.questions.map((block, idx) => (
+                      <ListeningQuestionBlock
+                        key={idx}
+                        block={block}
+                        highlights={highlights}
+                        onChange={onChange}
+                        onSelect={handleSelect}
+                        submitted={submitted}
+                        vals={vals}
+                      />
+                    ))}
+                  </HighlightRoot>
                 </>
               )}
               {active === 1 && (
                 <>
-                  <PartAudioBar
-                    part={PARTS[1].label.replace("Part ", "")}
-                    qRange={PARTS[1].qRange}
-                    {...audioProps}
-                  />
-                  {listeningQuestions.section2.questions.map((block, idx) => (
-                    <ListeningQuestionBlock
-                      key={idx}
-                      block={block}
-                      highlights={highlights}
-                      onChange={onChange}
-                      onSelect={handleSelect}
-                      submitted={submitted}
-                      vals={vals}
+                  <HighlightRoot
+                    id="part-1"
+                    highlights={highlights}
+                    onSelect={handleSelect}>
+                    <PartAudioBar
+                      part={PARTS[1].label.replace("Part ", "")}
+                      qRange={PARTS[1].qRange}
+                      {...audioProps}
                     />
-                  ))}
+                    {listeningQuestions.section2.questions.map((block, idx) => (
+                      <ListeningQuestionBlock
+                        key={idx}
+                        block={block}
+                        highlights={highlights}
+                        onChange={onChange}
+                        onSelect={handleSelect}
+                        submitted={submitted}
+                        vals={vals}
+                      />
+                    ))}
+                  </HighlightRoot>
                 </>
               )}
               {active === 2 && (
                 <>
-                  <PartAudioBar
-                    part={PARTS[2].label.replace("Part ", "")}
-                    qRange={PARTS[2].qRange}
-                    {...audioProps}
-                  />
-                  {listeningQuestions.section3.questions.map((block, idx) => (
-                    <ListeningQuestionBlock
-                      key={idx}
-                      block={block}
-                      highlights={highlights}
-                      onChange={onChange}
-                      onSelect={handleSelect}
-                      submitted={submitted}
-                      vals={vals}
+                  <HighlightRoot
+                    id="part-2"
+                    highlights={highlights}
+                    onSelect={handleSelect}>
+                    <PartAudioBar
+                      part={PARTS[2].label.replace("Part ", "")}
+                      qRange={PARTS[2].qRange}
+                      {...audioProps}
                     />
-                  ))}
+                    {listeningQuestions.section3.questions.map((block, idx) => (
+                      <ListeningQuestionBlock
+                        key={idx}
+                        block={block}
+                        highlights={highlights}
+                        onChange={onChange}
+                        onSelect={handleSelect}
+                        submitted={submitted}
+                        vals={vals}
+                      />
+                    ))}
+                  </HighlightRoot>
                 </>
               )}
               {active === 3 && (
                 <>
-                  <PartAudioBar
-                    part={PARTS[3].label.replace("Part ", "")}
-                    qRange={PARTS[3].qRange}
-                    {...audioProps}
-                  />
-                  {listeningQuestions.section4.questions.map((block, idx) => (
-                    <ListeningQuestionBlock
-                      key={idx}
-                      block={block}
-                      highlights={highlights}
-                      onChange={onChange}
-                      onSelect={handleSelect}
-                      submitted={submitted}
-                      vals={vals}
+                  <HighlightRoot
+                    id="part-3"
+                    highlights={highlights}
+                    onSelect={handleSelect}>
+                    <PartAudioBar
+                      part={PARTS[3].label.replace("Part ", "")}
+                      qRange={PARTS[3].qRange}
+                      {...audioProps}
                     />
-                  ))}
+                    {listeningQuestions.section4.questions.map((block, idx) => (
+                      <ListeningQuestionBlock
+                        key={idx}
+                        block={block}
+                        highlights={highlights}
+                        onChange={onChange}
+                        onSelect={handleSelect}
+                        submitted={submitted}
+                        vals={vals}
+                      />
+                    ))}
+                  </HighlightRoot>
                 </>
               )}
             </div>
@@ -457,6 +478,13 @@ export default function MainListeningTest({
         ::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 10px; }
         ::-webkit-scrollbar-thumb:hover { background: #9ca3af; }
         .transition-ring { transition: box-shadow 0.3s; }
+        ::highlight(app-highlight-part-0),
+::highlight(app-highlight-part-1),
+::highlight(app-highlight-part-2),
+::highlight(app-highlight-part-3) {
+  background-color: #fef08a;
+  color: #713f12;
+}
       `}</style>
     </div>
   );

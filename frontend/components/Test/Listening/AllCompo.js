@@ -2,6 +2,128 @@
 
 import { useCallback, useState, useRef, useEffect } from "react";
 
+// ── GLOBAL "HIGHLIGHT ANYWHERE" ENGINE ──────────────────
+
+// Reverse of getTextOffset: turn a flat character offset back into a
+// real (textNode, localOffset) pair so we can build a Range from it.
+export function getNodeAtCharOffset(container, targetOffset) {
+  let total = 0;
+  const walker = document.createTreeWalker(
+    container,
+    NodeFilter.SHOW_TEXT,
+    null,
+  );
+  let node = walker.nextNode();
+  let last = null;
+  while (node) {
+    const len = node.textContent.length;
+    if (total + len >= targetOffset)
+      return { node, offset: targetOffset - total };
+    total += len;
+    last = node;
+    node = walker.nextNode();
+  }
+  return last ? { node: last, offset: last.textContent.length } : null;
+}
+
+const supportsCSSHighlight =
+  typeof window !== "undefined" &&
+  "Highlight" in window &&
+  !!window.CSS?.highlights;
+
+// Wrap ONE big region (e.g. a whole test part) in this instead of
+// wrapping every fragment individually. Selection can now start and
+// end anywhere inside it — different questions, different table
+// cells, doesn't matter.
+export function HighlightRoot({ id, highlights, onSelect, children }) {
+  const ref = useRef(null);
+
+  const handlePointerUp = useCallback(
+    (e) => {
+      if (e.target.tagName === "INPUT" || e.target.tagName === "BUTTON") return;
+      const sel = window.getSelection();
+      if (!sel || sel.isCollapsed) return;
+      const raw = sel.toString();
+      if (!raw.trim()) return;
+
+      const range = sel.getRangeAt(0);
+      const container = ref.current;
+      if (!container) return;
+      if (
+        !container.contains(range.startContainer) ||
+        !container.contains(range.endContainer)
+      )
+        return;
+
+      const a = getTextOffset(
+        container,
+        range.startContainer,
+        range.startOffset,
+      );
+      const b = getTextOffset(container, range.endContainer, range.endOffset);
+      if (a === b) return;
+      const [start, end] = a < b ? [a, b] : [b, a];
+      const selectedText = container.textContent.slice(start, end);
+      if (!selectedText.trim()) return;
+
+      const rect = range.getBoundingClientRect();
+      onSelect({
+        zoneId: id,
+        start,
+        end,
+        selectedText,
+        rect: {
+          top: rect.top,
+          bottom: rect.bottom,
+          left: rect.left,
+          right: rect.right,
+        },
+      });
+    },
+    [id, onSelect],
+  );
+
+  // Paint highlights via real Ranges — no <mark> wrapping needed,
+  // so it works no matter how many components the range crosses.
+  useEffect(() => {
+    if (!supportsCSSHighlight) return;
+    const container = ref.current;
+    if (!container) return;
+
+    const mine = highlights.filter((h) => h.zoneId === id);
+    const ranges = mine
+      .map((h) => {
+        const s = getNodeAtCharOffset(container, h.start);
+        const en = getNodeAtCharOffset(container, h.end);
+        if (!s || !en) return null;
+        try {
+          const r = document.createRange();
+          r.setStart(s.node, s.offset);
+          r.setEnd(en.node, en.offset);
+          return r;
+        } catch {
+          return null;
+        }
+      })
+      .filter(Boolean);
+
+    const key = `app-highlight-${id}`;
+    if (ranges.length) window.CSS.highlights.set(key, new Highlight(...ranges));
+    else window.CSS.highlights.delete(key);
+    return () => window.CSS.highlights.delete(key);
+  }, [highlights, id]);
+
+  return (
+    <div
+      ref={ref}
+      onMouseUp={handlePointerUp}
+      onTouchEnd={handlePointerUp}
+      style={{ cursor: "text" }}>
+      {children}
+    </div>
+  );
+}
+
 export function buildSpans(text, highlights) {
   if (!highlights || !highlights.length)
     return [{ text, highlighted: false, highlightId: null }];
@@ -22,7 +144,6 @@ export function buildSpans(text, highlights) {
   });
 }
 
-// Walk only TEXT nodes inside a container, accumulating character offset
 export function getTextOffset(container, targetNode, targetOffset) {
   let total = 0;
   const walker = document.createTreeWalker(
@@ -38,89 +159,8 @@ export function getTextOffset(container, targetNode, targetOffset) {
   return total;
 }
 
-export function HighlightableText({ id, text, highlights, onSelect }) {
-  const ref = useRef(null);
-
-  const handlePointerUp = useCallback(
-    (e) => {
-      // Don't trigger if click originated on an input/button
-      if (e.target.tagName === "INPUT" || e.target.tagName === "BUTTON") return;
-
-      const sel = window.getSelection();
-      if (!sel || sel.isCollapsed) return;
-      const raw = sel.toString();
-      if (!raw.trim()) return;
-
-      const range = sel.getRangeAt(0);
-      const container = ref.current;
-      if (!container) return;
-      // Ensure selection is fully within this zone
-      if (
-        !container.contains(range.startContainer) ||
-        !container.contains(range.endContainer)
-      )
-        return;
-
-      // Use text-node walker to get accurate offsets within `text` prop
-      const start = getTextOffset(
-        container,
-        range.startContainer,
-        range.startOffset,
-      );
-      const end = getTextOffset(container, range.endContainer, range.endOffset);
-      if (start === end) return;
-
-      // Clamp to valid range
-      const safeStart = Math.max(0, Math.min(start, text.length));
-      const safeEnd = Math.max(0, Math.min(end, text.length));
-      const selectedText = text.slice(safeStart, safeEnd);
-      if (!selectedText.trim()) return;
-
-      const rect = range.getBoundingClientRect();
-      onSelect({
-        zoneId: id,
-        start: safeStart,
-        end: safeEnd,
-        selectedText,
-        rect: {
-          top: rect.top,
-          bottom: rect.bottom,
-          left: rect.left,
-          right: rect.right,
-        },
-      });
-    },
-    [id, text, onSelect],
-  );
-
-  const zoneHighlights = (highlights || []).filter((h) => h.zoneId === id);
-  const spans = buildSpans(text, zoneHighlights);
-
-  return (
-    <span
-      ref={ref}
-      onMouseUp={handlePointerUp}
-      onTouchEnd={handlePointerUp}
-      style={{ cursor: "text", userSelect: "text", WebkitUserSelect: "text" }}>
-      {spans.map((s, i) =>
-        s.highlighted ? (
-          <mark
-            className="test-md"
-            key={i}
-            data-highlight-id={s.highlightId}
-            style={{
-              background: "#fef08a",
-              color: "#713f12",
-              cursor: "text",
-            }}>
-            {s.text}
-          </mark>
-        ) : (
-          <span key={i}>{s.text}</span>
-        ),
-      )}
-    </span>
-  );
+export function HighlightableText({ text }) {
+  return <span style={{ cursor: "text" }}>{text}</span>;
 }
 
 export function SelectionPopup({
@@ -743,41 +783,57 @@ export function PartAudioBar({ part, qRange, playing, onToggle, cur, dur }) {
   );
 }
 
-// Matches things like:
-// "NO MORE THAN THREE WORDS AND/OR A NUMBER"
-// "ONE WORD AND/OR A NUMBER"
-// "NO MORE THAN TWO WORDS"
-// "A NUMBER"
-const WORD_LIMIT_REGEX =
-  /\b((?:NO MORE THAN\s+)?(?:ONE|TWO|THREE|FOUR|FIVE)?\s*(?:WORDS?|NUMBERS?)(?:\s+AND\/OR\s+(?:A\s+)?(?:WORD|NUMBER)S?)?)\b/g;
+// ── Helper: splits text into segments, marking ALL-CAPS instruction
+// phrases (e.g. "ONE WORD ONLY", "TWO WORDS AND/OR A NUMBER") as bold ──
+function splitBoldCapsSegments(text) {
+  if (!text) return [{ text: "", bold: false }];
 
-function renderSubWithBoldLimit(text) {
-  if (!text) return text;
+  // Matches runs of uppercase words (allowing AND/OR style slashes),
+  // e.g. "ONE WORD ONLY", "NO MORE THAN TWO WORDS", "A NUMBER"
+  const regex = /\b[A-Z]+(?:\/[A-Z]+)?(?:\s+[A-Z]+(?:\/[A-Z]+)?)*\b/g;
 
-  const parts = [];
+  const segments = [];
   let lastIndex = 0;
   let match;
 
-  // reset lastIndex since regex has /g flag and is reused
-  WORD_LIMIT_REGEX.lastIndex = 0;
-
-  while ((match = WORD_LIMIT_REGEX.exec(text)) !== null) {
-    if (match.index > lastIndex) {
-      parts.push(text.slice(lastIndex, match.index));
-    }
-    parts.push(
-      <strong key={match.index} className="font-bold">
-        {match[0]}
-      </strong>,
+  while ((match = regex.exec(text)) !== null) {
+    const matched = match[0];
+    const words = matched.split(/\s+/);
+    // Require at least one word of length >= 3 so we don't bold
+    // stray single letters like a lone "A" or "I" mid-sentence
+    const hasSubstantialWord = words.some(
+      (w) => w.replace("/", "").length >= 3,
     );
-    lastIndex = match.index + match[0].length;
+    if (!hasSubstantialWord) continue;
+
+    if (match.index > lastIndex) {
+      segments.push({ text: text.slice(lastIndex, match.index), bold: false });
+    }
+    segments.push({ text: matched, bold: true });
+    lastIndex = match.index + matched.length;
   }
 
   if (lastIndex < text.length) {
-    parts.push(text.slice(lastIndex));
+    segments.push({ text: text.slice(lastIndex), bold: false });
   }
 
-  return parts;
+  return segments.length ? segments : [{ text, bold: false }];
+}
+
+// ── Renders a string as bold/normal segments, wrapping each in
+// HighlightableText so selection/highlighting still works per-segment ──
+function renderInstructionText(baseId, text, highlights, onSelect) {
+  const segments = splitBoldCapsSegments(text);
+  return segments.map((seg, i) => (
+    <span key={i} className={seg.bold ? "font-bold" : undefined}>
+      <HighlightableText
+        id={`${baseId}-seg${i}`}
+        text={seg.text}
+        highlights={highlights}
+        onSelect={onSelect}
+      />
+    </span>
+  ));
 }
 
 export function SectionLabel({
@@ -801,29 +857,41 @@ export function SectionLabel({
   return (
     <div className="mb-6">
       {qRange && (
-        <p className="text-lg font-semibold  tracking-widest text-[#1e293b] mb-3">
+        <p className="text-xl font-semibold tracking-widest text-[#1e293b] mb-3">
           {H("section-label-question-title" + qRange + part, qRange)}
         </p>
       )}
 
       {sub && (
         <p className="text-md text-[#000000]">
-          {" "}
-          {H("section-label-question-title" + sub + qRange, sub)}
+          {renderInstructionText(
+            "section-label-question-title" + sub + qRange,
+            sub,
+            highlights,
+            onSelect,
+          )}
         </p>
       )}
 
       {instruction && (
-        <p className="text-base text-[#000000] leading-snug mt-5">
-          {H(
+        <p className="text-md text-[#000000] leading-snug mt-5">
+          {renderInstructionText(
             "section-label-question-title" + qRange + instruction,
             instruction,
+            highlights,
+            onSelect,
           )}
         </p>
       )}
+
       {note && (
-        <p className="text-base mt-3 text-[#000000]">
-          {H("reading-test-2-section-2" + note + qRange, note)}
+        <p className="text-md mt-3 text-[#000000]">
+          {renderInstructionText(
+            "reading-note" + note + qRange,
+            note,
+            highlights,
+            onSelect,
+          )}
         </p>
       )}
     </div>
@@ -841,9 +909,9 @@ export function GapInput({ num, vals, onChange, width = "160px" }) {
         className="inline-flex items-center justify-center border border-gray-400 bg-white text-gray-700 font-bold 
         shrink-0"
         style={{
-          width: 24,
-          height: 30,
-          fontSize: 11,
+          width: 30,
+          height: 35,
+          fontSize: 16,
           borderRadius: "2px 0 0 2px",
           userSelect: "none",
         }}>
@@ -855,11 +923,11 @@ export function GapInput({ num, vals, onChange, width = "160px" }) {
         onChange={(e) => onChange(num, e.target.value)}
         style={{
           width,
-          height: 30,
+          height: 35,
           borderRadius: "0 2px 2px 0",
           borderLeft: "none",
         }}
-        className="border border-gray-400 bg-white outline-none text-[14px] text-gray-900 focus:border-gray-700 
+        className="border border-gray-400 bg-white outline-none text-md text-gray-900 focus:border-gray-700 
         px-2 transition-colors text-lg"
         onMouseDown={(e) => e.stopPropagation()}
         onMouseUp={(e) => e.stopPropagation()}
@@ -880,20 +948,29 @@ export function MCQOption({
   return (
     <button
       onClick={onClick}
-      className={`flex items-start gap-3 w-full text-left px-3 py-2 text-base transition-all rounded-lg ${
-        selected
-          ? "bg-gray-100 text-[#000000] font-semibold"
-          : "text-[#000000] hover:bg-gray-50 hover:text-[#000000]"
-      }`}>
-      <span
-        className={`w-7 h-7 rounded-full border-2 shrink-0 flex items-center justify-center text-[12px] font-bold transition-colors mt-0.5 ${
-          selected
-            ? "border-gray-900 bg-gray-900 text-white"
-            : "border-gray-400 text-gray-500"
-        }`}>
+      className="flex items-center gap-3 w-full text-left px-3 py-2 text-lg transition-all rounded-lg hover:bg-gray-50">
+      {/* Letter circle - always gray */}
+      <span className="w-7 h-7 flex items-center justify-center rounded-full text-black text-base font-bold shrink-0 bg-gray-200">
         {label}
       </span>
-      <span className="flex-1 leading-relaxed pt-0.5">
+
+      {/* Radio button */}
+      <span
+        className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors
+          ${selected ? "border-blue-500" : "border-gray-300"}`}>
+        {selected && (
+          <span
+            className="rounded-full bg-blue-500"
+            style={{ width: 10, height: 10 }}
+          />
+        )}
+      </span>
+
+      {/* Option text */}
+      <span
+        className={`flex-1 leading-relaxed text-[#000000]`}
+        style={{ userSelect: "text", WebkitUserSelect: "text", cursor: "text" }}
+        onMouseDown={(e) => e.stopPropagation()}>
         <HighlightableText
           id={zoneId}
           text={text}
@@ -917,14 +994,21 @@ export function MCQBlock({
   const labels = ["A", "B", "C", "D"];
   return (
     <div className="mb-6" id={`q-${num}`}>
-      <p className="text-base text-[#000000] mb-3 leading-relaxed">
-        <span className="font-bold text-[#000000] mr-2">{num}.</span>
-        <HighlightableText
-          id={`q${num}`}
-          text={question}
-          highlights={highlights}
-          onSelect={onSelect}
-        />
+      <p className="text-lg text-[#000000] mb-3 leading-relaxed flex items-start gap-2">
+        <span
+          className="inline-flex items-center justify-center border border-gray-400 rounded
+                     text-sm font-bold text-[#000000] shrink-0"
+          style={{ width: 26, height: 24 }}>
+          {num}
+        </span>
+        <span>
+          <HighlightableText
+            id={`q${num}`}
+            text={question}
+            highlights={highlights}
+            onSelect={onSelect}
+          />
+        </span>
       </p>
       <div className="space-y-1 pl-2">
         {options.map((o, i) => (
@@ -973,95 +1057,91 @@ export function MultiSelectMCQBlock({
 
   return (
     <div className="mb-6" id={`q-${nums[0]}`}>
-      {/* Question text */}
-      <p className="text-base text-[#000000]  mb-3 leading-relaxed">
-        <span className="font-bold text-[#000000]  mr-1">
-          {nums[0]} &amp; {nums[nums.length - 1]}.
+      {/* Question text with boxed numbers like the screenshot */}
+      <p className="text-lg text-[#000000] mb-3 leading-relaxed flex items-start gap-2 flex-wrap">
+        <span className="flex items-center gap-1 shrink-0">
+          {nums.map((n) => (
+            <span
+              key={n}
+              className="inline-flex items-center justify-center border border-gray-400 rounded
+                         text-sm font-bold text-[#000000]"
+              style={{ width: 26, height: 24 }}>
+              {n}
+            </span>
+          ))}
         </span>
-        <HighlightableText
-          id={`q${nums[0]}`}
-          text={question}
-          highlights={highlights}
-          onSelect={onSelect}
-        />
+        <span>
+          <HighlightableText
+            id={`q${nums[0]}`}
+            text={question}
+            highlights={highlights}
+            onSelect={onSelect}
+          />
+        </span>
       </p>
 
-      {/* Options + answer slots side by side */}
-      <div className="flex items-start justify-between gap-4">
-        {/* Left: options */}
-        <div className="space-y-1 pl-2 flex-1">
-          {options.map((o, i) => {
-            const label = labels[i];
-            const isSelected = selected.includes(label);
-            const isDisabled = !isSelected && selected.length >= maxSelect;
+      {/* Options with letter circle + square checkbox */}
+      <div className="space-y-1 pl-2">
+        {options.map((o, i) => {
+          const label = labels[i];
+          const isSelected = selected.includes(label);
+          const isDisabled = !isSelected && selected.length >= maxSelect;
 
-            return (
-              <button
-                key={o}
-                onClick={() => handleToggle(label)}
-                disabled={isDisabled}
-                className={`w-full text-left flex items-center gap-3 px-3 py-2 rounded-lg transition-all text-base
-                  ${
-                    isSelected
-                      ? "bg-blue-50 border border-blue-400 text-blue-800"
-                      : isDisabled
-                        ? "opacity-40 cursor-not-allowed border border-transparent text-[#000000] "
-                        : "hover:bg-gray-50 border border-transparent text-[#000000] "
-                  }`}>
-                <span
-                  className={`w-6 h-6 flex items-center justify-center rounded border text-xs font-bold shrink-0
-                    ${
-                      isSelected
-                        ? "bg-blue-500 border-blue-500 text-white"
-                        : "border-gray-300 text-[#000000] "
-                    }`}>
-                  {label}
-                </span>
+          return (
+            <button
+              key={o}
+              onClick={() => handleToggle(label)}
+              disabled={isDisabled}
+              className={`w-full text-left flex items-center gap-3 px-3 py-2 rounded-lg transition-all text-lg
+                ${
+                  isDisabled
+                    ? "opacity-40 cursor-not-allowed"
+                    : "hover:bg-gray-50"
+                }`}>
+              {/* Letter circle */}
+              <span className="w-7 h-7 flex items-center justify-center rounded-full text-black text-base bg-gray-200 font-bold shrink-0">
+                {label}
+              </span>
+
+              {/* Square checkbox */}
+              <span
+                className={`w-5 h-5 border-2 rounded-[3px] flex items-center justify-center shrink-0
+                  ${isSelected ? "bg-blue-500 border-blue-500" : "border-gray-400 bg-white"}`}>
+                {isSelected && (
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="white"
+                    strokeWidth="3"
+                    className="w-3.5 h-3.5">
+                    <path d="M4 12l5 5L20 6" />
+                  </svg>
+                )}
+              </span>
+
+              {/* Option text */}
+              <span
+                className="text-[#000000]"
+                style={{
+                  userSelect: "text",
+                  WebkitUserSelect: "text",
+                  cursor: "text",
+                }}
+                onMouseDown={(e) => e.stopPropagation()}>
                 <HighlightableText
                   id={`q${nums[0]}opt${i}`}
                   text={o}
                   highlights={highlights}
                   onSelect={onSelect}
                 />
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Right: answer slots */}
-        <div className="flex flex-col gap-2 pt-1 shrink-0">
-          {nums.map((n) => (
-            <div key={n} className="flex items-center gap-1.5 text-base">
-              <span className="text-[#000000] font-semibold w-6 text-right">
-                {n}.
               </span>
-              <input
-                type="text"
-                maxLength={1}
-                value={vals[n] ?? ""}
-                onChange={(e) => {
-                  const raw = e.target.value.toUpperCase();
-                  if (raw === "" || validLabels.includes(raw)) {
-                    const otherNums = nums.filter((x) => x !== n);
-                    const alreadyUsed = otherNums.map((x) => vals[x] ?? "");
-                    if (!alreadyUsed.includes(raw)) {
-                      onChange(n, raw);
-                    }
-                  }
-                }}
-                placeholder="_"
-                className="w-8 h-8 text-center border-b-2 border-black bg-transparent
-                           font-bold text-blue-600 focus:outline-none focus:border-blue-500
-                           uppercase caret-blue-500 text-sm"
-              />
-            </div>
-          ))}
-        </div>
+            </button>
+          );
+        })}
       </div>
     </div>
   );
 }
-
 export function TFNBlock({ num, text, vals, onChange, highlights, onSelect }) {
   const current = vals[num] ?? "";
   const options = [
@@ -1538,7 +1618,6 @@ export function GapFill({ highlights, onSelect, block, vals, onChange }) {
                 {H("s1-label-" + q.num, cleanLabel)}
                 {q.num !== "example" && (
                   <>
-                    {" "}
                     {G(q.num, "180px")}
                     {q.afterText && <>{H("s1-after-" + q.num, q.afterText)}</>}
                   </>
@@ -1922,7 +2001,7 @@ export function MatchingBlock({
               key={item.num}
               id={`q-${item.num}`}
               className="flex items-center gap-3 flex-wrap">
-              <span className="text-base text-[#000000] min-w-0">
+              <span className="text-lg text-[#000000] min-w-0">
                 <HighlightableText
                   id={`match-q${item.num}`}
                   text={`• ${item.q}`}
@@ -1934,9 +2013,9 @@ export function MatchingBlock({
               <div className="flex items-center shrink-0">
                 <span
                   className="inline-flex items-center justify-center border border-gray-400
-                             bg-white text-[#000000] text-[11px] font-bold shrink-0"
+                             bg-white text-[#000000] text-md font-bold shrink-0"
                   style={{
-                    width: 26,
+                    width: 30,
                     height: 32,
                     borderRadius: "2px 0 0 2px",
                     userSelect: "none",
@@ -1953,7 +2032,7 @@ export function MatchingBlock({
                   onDragLeave={() => setDragOverSlot(null)}
                   onDrop={() => dropOnSlot(item.num)}
                   style={{
-                    width: 160,
+                    width: 260,
                     height: 32,
                     borderRadius: "0 2px 2px 0",
                     border: assigned
@@ -1982,12 +2061,12 @@ export function MatchingBlock({
                         className="flex items-center gap-1.5 flex-1 cursor-grab"
                         style={{ overflow: "hidden" }}>
                         <span
-                          className="text-[11px] font-bold text-white shrink-0"
+                          className="text-base font-bold text-white shrink-0"
                           style={{ minWidth: 14 }}>
                           {assigned}.
                         </span>
                         <span
-                          className="text-white text-[12px] truncate"
+                          className="text-white text-md truncate"
                           style={{ flex: 1 }}>
                           {matchOptions[assigned]}
                         </span>
@@ -2024,7 +2103,7 @@ export function MatchingBlock({
 
       {/* RIGHT — draggable options pool */}
       <div
-        className="shrink-0 w-full lg:w-64 rounded-xl border border-gray-200 overflow-hidden"
+        className="shrink-0 w-full lg:w-96 rounded-xl border border-gray-200 overflow-hidden"
         onDragOver={(e) => e.preventDefault()}
         onDrop={dropOnPool}>
         {/* Pool header */}
@@ -2046,7 +2125,7 @@ export function MatchingBlock({
                 draggable={inPool}
                 onDragStart={() => inPool && startFromPool(letter)}
                 onDragEnd={reset}
-                className="flex items-center gap-2.5 px-3 py-2 rounded-lg border text-sm transition-all"
+                className="flex items-center gap-2.5 px-3 py-2 rounded-lg border text-xl transition-all"
                 style={{
                   border: inPool ? "1px solid #e5e7eb" : "1px solid #f3f4f6",
                   background: inPool ? "white" : "#f9fafb",
@@ -2063,9 +2142,277 @@ export function MatchingBlock({
                   style={{ color: "#6b7280", minWidth: 18 }}>
                   {letter}.
                 </span>
-                <span style={{ color: "#111827", fontSize: 13 }}>
+                <span style={{ color: "#111827", fontSize: 16 }}>
                   {matchOptions[letter]}
                 </span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── FLOW CHART DRAG & DROP BLOCK ──────────────────────────────
+export function FlowChartDragBlock({
+  block, // { heading, title, sub, sectionTitle, stages, options }
+  vals,
+  onChange,
+  highlights,
+  onSelect,
+}) {
+  const { stages = [], options = {} } = block;
+  const letters = Object.keys(options);
+
+  const [draggedLetter, setDraggedLetter] = useState(null);
+  const [dragSource, setDragSource] = useState(null); // "pool" | qNum
+  const [dragOverSlot, setDragOverSlot] = useState(null);
+
+  // which letters are currently placed, and where
+  const usedMap = {};
+  stages.forEach((stage) =>
+    stage.lines.forEach((line) => {
+      if (line.gap !== undefined) {
+        const v = vals[line.gap];
+        if (v) usedMap[v] = line.gap;
+      }
+    }),
+  );
+
+  const startFromPool = (letter) => {
+    setDraggedLetter(letter);
+    setDragSource("pool");
+  };
+  const startFromSlot = (letter, num) => {
+    setDraggedLetter(letter);
+    setDragSource(num);
+  };
+  const dropOnSlot = (targetNum) => {
+    if (!draggedLetter) return;
+    const existing = vals[targetNum];
+    if (existing && existing !== draggedLetter) onChange(targetNum, "");
+    if (typeof dragSource === "number") onChange(dragSource, "");
+    onChange(targetNum, draggedLetter);
+    reset();
+  };
+  const dropOnPool = () => {
+    if (draggedLetter && typeof dragSource === "number") {
+      onChange(dragSource, "");
+    }
+    reset();
+  };
+  const reset = () => {
+    setDraggedLetter(null);
+    setDragSource(null);
+    setDragOverSlot(null);
+  };
+  const clearSlot = (num) => onChange(num, "");
+
+  const renderLine = (line, stageIdx, lineIdx) => {
+    // Normalize: if line uses old shape (text/gap/afterText), convert to parts
+    const parts =
+      line.parts ??
+      [
+        line.text !== undefined && { text: line.text },
+        line.gap !== undefined && { gap: line.gap },
+        line.afterText !== undefined && { text: line.afterText },
+      ].filter(Boolean);
+
+    return (
+      <div
+        key={lineIdx}
+        className="flex flex-wrap items-center gap-1.5 text-lg text-[#000000] leading-relaxed py-1">
+        {parts.map((part, pi) => {
+          if (part.text !== undefined) {
+            return (
+              <span key={pi}>
+                <HighlightableText
+                  id={`fc-${stageIdx}-${lineIdx}-${pi}-text`}
+                  text={part.text}
+                  highlights={highlights}
+                  onSelect={onSelect}
+                />
+              </span>
+            );
+          }
+
+          // It's a gap
+          const num = part.gap;
+          const assigned = vals[num] || "";
+          const isOver = dragOverSlot === num;
+
+          return (
+            <span
+              key={pi}
+              id={`q-${num}`}
+              className="inline-flex items-center shrink-0">
+              <span
+                className="inline-flex items-center justify-center border border-gray-500 bg-white
+                text-[#000000] text-base font-bold shrink-0"
+                style={{ width: 30, height: 30, borderRadius: "2px 0 0 2px" }}>
+                {num}
+              </span>
+              <div
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setDragOverSlot(num);
+                }}
+                onDragLeave={() => setDragOverSlot(null)}
+                onDrop={() => dropOnSlot(num)}
+                style={{
+                  minWidth: 130,
+                  height: 30,
+                  borderRadius: "0 2px 2px 0",
+                  border: assigned
+                    ? "1.5px solid #1e293b"
+                    : isOver
+                      ? "1.5px dashed #3b82f6"
+                      : "1.5px dashed #9ca3af",
+                  background: assigned
+                    ? "#1e293b"
+                    : isOver
+                      ? "rgba(59,130,246,0.06)"
+                      : "white",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 5,
+                  padding: "0 6px",
+                  transition: "all 0.15s",
+                  cursor: assigned ? "default" : "copy",
+                }}>
+                {assigned ? (
+                  <>
+                    <div
+                      draggable
+                      onDragStart={() => startFromSlot(assigned, num)}
+                      className="flex items-center gap-1 flex-1 cursor-grab"
+                      style={{ overflow: "hidden" }}>
+                      <span
+                        className="text-md font-bold text-white shrink-0"
+                        style={{ minWidth: 12 }}>
+                        {assigned}.
+                      </span>
+                      <span className="text-white text-md truncate">
+                        {options[assigned]}
+                      </span>
+                    </div>
+                    <button
+                      onClick={() => clearSlot(num)}
+                      className="text-gray-400 hover:text-white text-md shrink-0 leading-none"
+                      style={{
+                        background: "none",
+                        border: "none",
+                        cursor: "pointer",
+                        padding: 0,
+                      }}>
+                      ✕
+                    </button>
+                  </>
+                ) : (
+                  <span
+                    style={{
+                      fontSize: 10,
+                      fontStyle: "italic",
+                      color: isOver ? "#3b82f6" : "#9ca3af",
+                      userSelect: "none",
+                    }}>
+                    Drop answer here
+                  </span>
+                )}
+              </div>
+            </span>
+          );
+        })}
+      </div>
+    );
+  };
+
+  return (
+    <div className="mb-6">
+      {/* Header instructions */}
+      <div className="mb-4">
+        {block.heading && (
+          <p className="text-xl font-semibold tracking-widest text-[#1e293b] mb-2">
+            {block.heading}
+          </p>
+        )}
+        {block.title && (
+          <p className="text-[13px] sm:text-base text-[#000000] mb-1">
+            {block.title}
+          </p>
+        )}
+        {block.sub && (
+          <p className="text-[13px] sm:text-base italic text-[#000000] mb-2">
+            {renderInstructionText(
+              "fc-sub" + block.sub,
+              block.sub,
+              highlights,
+              onSelect,
+            )}
+          </p>
+        )}
+        {block.sectionTitle && (
+          <p className="text-[13px] sm:text-base font-bold uppercase tracking-wide text-[#000000]">
+            {block.sectionTitle}
+          </p>
+        )}
+      </div>
+
+      {/* Stage boxes with arrows between */}
+      <div className="flex flex-col">
+        {stages.map((stage, si) => (
+          <div key={si}>
+            <div className="border border-gray-200 rounded-md px-4 py-4 bg-white">
+              <p className="text-[13px] sm:text-base font-bold uppercase tracking-wide text-[#000000] mb-3">
+                {stage.title}
+              </p>
+              <div className="flex flex-col gap-2">
+                {stage.lines.map((line, li) => renderLine(line, si, li))}
+              </div>
+            </div>
+            {si < stages.length - 1 && (
+              <div className="flex justify-center py-3 text-gray-400 text-lg">
+                ↓
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+
+      {/* Options bank */}
+      <div
+        className="mt-5 border border-gray-200 rounded-md px-4 py-3 bg-gray-50"
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={dropOnPool}>
+        <p className="text-md italic text-gray-500 mb-2">
+          Drag and drop an option to fill in each blank.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {letters.map((letter) => {
+            const inPool = !usedMap[letter];
+            return (
+              <div
+                key={letter}
+                draggable={inPool}
+                onDragStart={() => inPool && startFromPool(letter)}
+                onDragEnd={reset}
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border text-lg transition-all"
+                style={{
+                  border: inPool ? "1px solid #d1d5db" : "1px solid #f3f4f6",
+                  background: inPool ? "white" : "#f3f4f6",
+                  opacity: inPool ? 1 : 0.4,
+                  cursor: inPool ? "grab" : "not-allowed",
+                  userSelect: "none",
+                  boxShadow:
+                    inPool && draggedLetter === letter
+                      ? "0 4px 12px rgba(0,0,0,0.15)"
+                      : "none",
+                }}>
+                <span className="font-bold text-black shrink-0">
+                  {letter}.
+                </span>
+                <span className="text-[#000000]">{options[letter]}</span>
               </div>
             );
           })}
@@ -2091,6 +2438,17 @@ export function ListeningQuestionBlock({
       onSelect={onSelect}
     />
   );
+
+  if (block?.type === "flowchart_dragdrop")
+    return (
+      <FlowChartDragBlock
+        block={block}
+        vals={vals}
+        onChange={onChange}
+        highlights={highlights}
+        onSelect={onSelect}
+      />
+    );
 
   if (block.type === "gaps")
     return (
@@ -2170,7 +2528,7 @@ export function ListeningQuestionBlock({
         />
 
         {block.questionTitle && (
-          <h2 className="text-base font-bold tracking-[0.08em] text-[#000000] mb-1">
+          <h2 className="text-base font-bold tracking-[0.08em] text-[#000000] my-5">
             {H(
               "Model - questionTitle" + block.questionTitle,
               block.questionTitle,
@@ -2220,6 +2578,10 @@ export function ListeningQuestionBlock({
           onSelect={onSelect}
         />
       </div>
+    );
+  if (block.type === "map")
+    return (
+      <MapLabelBlock block={block.mapLabel} vals={vals} onChange={onChange} />
     );
   if (block.type === "summary_complete")
     return (

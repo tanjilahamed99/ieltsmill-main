@@ -1,11 +1,3 @@
-// ─────────────────────────────────────────────────────────────────
-//  @/data/writingTopics.js
-//  Shared writing topic data for the index and detail pages
-// ─────────────────────────────────────────────────────────────────
-
-// ─────────────────────────────────────────────
-//  TASK 1 TOPICS
-// ─────────────────────────────────────────────
 
 export const task1Topics = [
   {
@@ -51,10 +43,6 @@ export const task1Topics = [
       "The maps show the changes that took place in a coastal town between 1990 and 2020. Summarise the information by selecting and reporting the main features, and make comparisons where relevant.",
   },
 ];
-
-// ─────────────────────────────────────────────
-//  TASK 2 TOPICS  (your existing data — full)
-// ─────────────────────────────────────────────
 
 export const task2Topics = [
   {
@@ -560,11 +548,6 @@ export const task2Topics = [
   },
 ];
 
-// ─────────────────────────────────────────────────────────────────
-//  @/data/writingTopics.js
-// ─────────────────────────────────────────────────────────────────
-
-// 1. The Idea Bank mapped EXACTLY to your seed file's topics
 export const IDEA_BANK = {
   // --- Matches exact seed topics ---
   "Advertising": {
@@ -627,7 +610,7 @@ export const IDEA_BANK = {
   }
 };
 
-// 2. Helper function to find matching ideas
+
 export function getIdeaBankByTopic(topicString) {
   if (!topicString) return null;
   
