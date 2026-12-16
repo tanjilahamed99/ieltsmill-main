@@ -3,7 +3,7 @@ import { useMemo, useState, useCallback } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, ChevronRight, StickyNote } from "lucide-react";
-import { READING_TYPES } from "@/data/cambridgeReadingData";
+import { READING_TYPES } from "@/data/readingTopics";
 import { getPracticeSets } from "@/data/readingPracticeSets";
 import { checkAnswer } from "@/lib/readingPassage";
 import PracticePassage, { PASSAGE_CSS } from "@/components/Test/Reading/PracticePassage";
@@ -25,10 +25,7 @@ function PracticeSession({ set, typeLabel, onExit }) {
   const hl = useHighlightsAndNotes();
   const onChange = useCallback((n, v) => setVals((p) => ({ ...p, [n]: v })), []);
 
-  const total = useMemo(
-    () => set.questions.reduce((s, b) => s + b.items.length, 0),
-    [set],
-  );
+  const total = useMemo(() => Object.keys(set.answers).length, [set]);
   const score = useMemo(
     () =>
       Object.keys(set.answers).filter((n) => checkAnswer(vals[n], set.answers[n])).length,

@@ -118,14 +118,23 @@ export function getPassageView(passageText, answers, mode = "sentence") {
         ? data.quote
         : null;
     if (!quote) return;
-    for (let pi = 0; pi < paras.length; pi++) {
-      const r = findQuote(paras[pi].text, quote);
-      if (r) {
-        hits.push({ pi, start: r[0], end: r[1], n: Number(n) });
-        return;
+    // A quote may skip text with "..." — each piece is searched on its own.
+    const pieces = quote
+      .split(/\s*(?:\.{3}|\u2026)\s*/)
+      .map((x) => x.trim())
+      .filter(Boolean);
+    let found = false;
+    for (const piece of pieces) {
+      for (let pi = 0; pi < paras.length; pi++) {
+        const r = findQuote(paras[pi].text, piece);
+        if (r) {
+          hits.push({ pi, start: r[0], end: r[1], n: Number(n) });
+          found = true;
+          break;
+        }
       }
     }
-    if (process.env.NODE_ENV !== "production") {
+    if (!found && process.env.NODE_ENV !== "production") {
       console.warn(`[practice] quote for Q${n} was not found in the passage`);
     }
   });
