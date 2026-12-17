@@ -8,7 +8,7 @@ import DashboardShell from "@/components/Dashboard/DashboardShell";
 import LockedPage from "@/components/Dashboard/LockedPage";
 import { hasAccess, pageKeyFor } from "@/lib/access";
 
-// One frame for every signed-in student page. The sidebar and header stay
+// One frame for every signed-in student page. The sidebar and header
 // mounted while students move between pages; only {children} changes.
 export default function StudentLayout({ children }) {
   const router = useRouter();
