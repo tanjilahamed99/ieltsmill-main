@@ -45,54 +45,18 @@ export const getUserAttempts = (userId, testType) => {
     `/test/attempts?userId=${userId}${testType ? `&testType=${testType}` : ""}`,
   );
 };
+export const recordAttempt = (payload) => {
+  return API.post("/test/attempts/record", payload);
+};
+export const deleteRecordedAttempt = (clientId) => {
+  return API.delete(`/test/attempts/record/${encodeURIComponent(clientId)}`);
+};
+// The signed-in student's own attempts (the server ignores any userId).
+export const getMyAttempts = (testType) => {
+  return API.get(`/test/attempts?limit=100${testType ? `&testType=${testType}` : ""}`);
+};
 export const studentTotalAttempt = (userId) => {
   return API.get(`/auth/totalAttempt/${userId}`);
-};
-
-// Get single attempt details
-export const getAttemptDetails = async (attemptId) => {
-  try {
-    const response = await API.get(`/test-attempts/${attemptId}`);
-    return response.data;
-  } catch (error) {
-    throw error;
-  }
-};
-
-// Submit a test attempt
-export const submitTestAttempt = async (attemptId, attemptData) => {
-  try {
-    const response = await API.put(
-      `/test-attempts/${attemptId}/submit`,
-      attemptData,
-    );
-    return response.data;
-  } catch (error) {
-    throw error;
-  }
-};
-
-// Create a new attempt
-export const createTestAttempt = async (attemptData) => {
-  try {
-    const response = await API.post("/test-attempts", attemptData);
-    return response.data;
-  } catch (error) {
-    throw error;
-  }
-};
-
-// Update attempt progress
-export const updateAttemptProgress = async (attemptId, progressData) => {
-  try {
-    const response = await API.patch(
-      `/test-attempts/${attemptId}`,
-      progressData,
-    );
-    return response.data;
-  } catch (error) {
-    throw error;
-  }
 };
 
 export const articleList = (type, page) => {

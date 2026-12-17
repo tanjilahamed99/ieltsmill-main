@@ -30,6 +30,16 @@ export const submitAttemptw = createAsyncThunk(
   },
 );
 
+// Backend rows -> the flat shape the dashboard uses.
+function normalize(a) {
+  return {
+    ...a,
+    attemptId: a.attemptId || a._id,
+    testId: a.testId || a.refKey || a._id,
+    band: a.band ?? a.overallBand ?? null,
+  };
+}
+
 const initialState = {
   list: [],
   loading: false,
@@ -86,7 +96,7 @@ const attemptSlice = createSlice({
       })
       .addCase(fetchUserAttempts.fulfilled, (state, action) => {
         state.loading = false;
-        state.list = action.payload.attempts || [];
+        state.list = (action.payload.attempts || []).map(normalize);
         state.syncStatus = "synced";
       })
       .addCase(fetchUserAttempts.rejected, (state, action) => {
@@ -149,6 +159,8 @@ export const selectStats = (state) => {
     reading: done.filter((a) => a.testType === "reading").length,
     writing: done.filter((a) => a.testType === "writing").length,
     full: done.filter((a) => a.testType === "full").length,
+    practice: done.filter((a) => a.testType === "practice").length,
+    article: done.filter((a) => a.testType === "article").length,
     avgBand: bands.length
       ? +(bands.reduce((a, b) => a + b, 0) / bands.length).toFixed(1)
       : null,

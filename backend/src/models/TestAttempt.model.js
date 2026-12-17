@@ -42,7 +42,7 @@ const TestAttemptSchema = new Schema(
     testType: {
       type: String,
       required: true,
-      enum: ["full", "listening", "reading", "writing"],
+      enum: ["full", "listening", "reading", "writing", "practice", "article"],
     },
 
     // ── Which test (one of these will be set) ─────────────────────────────────
@@ -104,6 +104,21 @@ const TestAttemptSchema = new Schema(
     // ── Overall (Full Test) ───────────────────────────────────────────────────
     overallBand: { type: Number, default: null },
 
+    // ── Self-recorded activity (practice sets, articles, local tests) ─────────
+    // These pages score in the browser, so the server stores what the client
+    // sent (clamped) and marks it source:"client".
+    kind: { type: String, default: "" }, // reading_type | article_reading | article_writing | writing_task | reading_test | listening_test
+    refKey: { type: String, default: "" }, // practice-set id / article id / "task1-5"
+    clientId: { type: String, default: undefined }, // idempotency key per user
+    source: { type: String, enum: ["server", "client"], default: "server" },
+    score: { type: Number, default: null },
+    totalQuestions: { type: Number, default: null },
+    band: { type: Number, default: null },
+    wordCount: { type: Number, default: 0 },
+    writingPending: { type: Boolean, default: false },
+    responses: { type: Schema.Types.Mixed, default: undefined },
+    meta: { type: Schema.Types.Mixed, default: undefined },
+
     // ── Admin flags ───────────────────────────────────────────────────────────
     flagged: { type: Boolean, default: false },
     flagReason: { type: String, default: "" },
@@ -114,6 +129,10 @@ const TestAttemptSchema = new Schema(
 // Indexes for dashboard + history queries
 TestAttemptSchema.index({ userId: 1, testType: 1, createdAt: -1 });
 TestAttemptSchema.index({ userId: 1, status: 1 });
+TestAttemptSchema.index(
+  { userId: 1, clientId: 1 },
+  { unique: true, partialFilterExpression: { clientId: { $type: "string" } } },
+);
 TestAttemptSchema.index({ listeningTestId: 1 });
 TestAttemptSchema.index({ readingTestId: 1 });
 TestAttemptSchema.index({ writingTestId: 1 });

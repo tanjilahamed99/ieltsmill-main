@@ -1,7 +1,8 @@
 "use client";
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useTestStore } from "@/features/Useteststore";
+import { recordAttempt } from "@/lib/recordAttempt";
 import { useExitGuard } from "@/hooks/Useexitguard";
 import {
   HighlightableText,
@@ -95,7 +96,8 @@ const MainWritingPage = ({
   hideTopBar = false,
   singlePart = false,
   partIndex = 0,
-  onExit, 
+  onExit,
+  recordMeta = null, // { slug, title, taskNumber } — set by the standalone writing page
 }) => {
   const router = useRouter();
 
@@ -142,9 +144,29 @@ const MainWritingPage = ({
 
   const guardActive = phase === "test";
 
+  // Save the finished task to the backend (standalone writing tasks only).
+  const startedAtRef = useRef(Date.now());
+  const saveToBackend = useCallback(() => {
+    if (!singlePart || !recordMeta) return;
+    const text = answers[activePart] ?? "";
+    if (!text.trim()) return; // nothing written, nothing to store
+    recordAttempt({
+      kind: "writing_task",
+      clientId: `writing_task:${recordMeta.slug}:${Math.floor(startedAtRef.current / 1000)}`,
+      refKey: recordMeta.slug,
+      title: recordMeta.title,
+      taskNumber: recordMeta.taskNumber,
+      testNumber: Number(testId) || 0,
+      responseText: text,
+      wordCount: text.trim().split(/\s+/).length,
+      timeSpent: Math.round((Date.now() - startedAtRef.current) / 1000),
+    });
+  }, [singlePart, recordMeta, answers, activePart, testId]);
+
   const handleForcedExit = useCallback(async () => {
     saveAllAnswers("writing", { part_1: answers[0], part_2: answers[1] });
     submitSection("writing");
+    saveToBackend();
     setPhase("done");
     
     if (onExit) {
@@ -154,7 +176,7 @@ const MainWritingPage = ({
         router.push(`/full-test/${testId}`);
       }, 2000);
     }
-  }, [answers, saveAllAnswers, submitSection, testId, router, onExit]);
+  }, [answers, saveAllAnswers, submitSection, saveToBackend, testId, router, onExit]);
 
   const { guardedPush } = useExitGuard({
     active: guardActive,
@@ -168,6 +190,7 @@ const MainWritingPage = ({
     setShowResult(true);
     saveAllAnswers("writing", { part_1: answers[0], part_2: answers[1] });
     submitSection("writing");
+    saveToBackend();
     setTimeout(() => {
       setShowResult(false);
       setShowCompletion(true);

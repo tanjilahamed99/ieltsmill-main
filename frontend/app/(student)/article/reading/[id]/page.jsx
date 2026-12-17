@@ -4,6 +4,7 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { articleById } from "@/action/student";
+import { recordAttempt, unrecordAttempt } from "@/lib/recordAttempt";
 
 // ─── Offset helpers (character offset <-> DOM text node) ──────────────────────
 function getTextOffset(container, targetNode, targetOffset) {
@@ -431,11 +432,19 @@ export default function ReadingDetail() {
   const handleMarkComplete = () => {
     markCompleted("reading", id);
     setIsComplete(true);
+    recordAttempt({
+      kind: "article_reading",
+      clientId: `article_reading:${id}`,
+      refKey: id,
+      title: data?.title || "Reading article",
+      meta: { level: data?.level, category: data?.category },
+    });
   };
 
   const handleClearComplete = () => {
     clearCompleted("reading", id);
     setIsComplete(false);
+    unrecordAttempt(`article_reading:${id}`);
   };
 
   // Use browser history to go back instead of always navigating to

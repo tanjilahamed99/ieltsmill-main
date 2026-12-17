@@ -97,12 +97,9 @@ export default function WritingTestPage() {
         try {
           const attRes = await getMyWritingAttempts();
           if (cancelled) return;
-          const list = attRes?.data?.attempts ?? [];
-          const mine = list.find(
-            (a) =>
-              String(a.testNumber) === String(slug.testNumber) &&
-              (a.partNumber == null || Number(a.partNumber) === slug.part),
-          );
+          const list = attRes?.data?.data ?? [];
+          // newest first; match this exact task ("task2-5")
+          const mine = list.find((a) => a.refKey === id);
           setMyAttempt(mine ?? null);
         } catch {}
       } catch (err) {
@@ -142,6 +139,7 @@ export default function WritingTestPage() {
           testId={test.testNumber}
           singlePart={true}
           hideTopBar={true}
+          recordMeta={{ slug: id, title: test.title, taskNumber: test.partNumber }}
           onExit={() => setIsTestMode(false)}
           WRITING_PART={[
             {
@@ -225,7 +223,7 @@ export default function WritingTestPage() {
           <div className="mt-8 space-y-6">
             {test.parts?.map((part, i) => {
               const stored = myAttempt.answers?.find((a) => a.partIndex === i);
-              const answerText = stored?.answer ?? "";
+              const answerText = stored?.answer ?? myAttempt.writingTaskResults?.[i]?.responseText ?? "";
               const wordCount = countWords(answerText);
               const minWords = part.minWords ?? 150;
               const mark = myAttempt.marks?.find((m) => m.partIndex === i);

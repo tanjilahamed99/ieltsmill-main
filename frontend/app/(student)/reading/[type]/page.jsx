@@ -1,10 +1,11 @@
 "use client";
-import { useMemo, useState, useCallback } from "react";
+import { useMemo, useState, useCallback, useRef } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, ChevronRight, StickyNote } from "lucide-react";
 import { READING_TYPES } from "@/data/readingTopics";
 import { getPracticeSets } from "@/data/readingPracticeSets";
+import { recordAttempt } from "@/lib/recordAttempt";
 import { checkAnswer } from "@/lib/readingPassage";
 import PracticePassage, { PASSAGE_CSS } from "@/components/Test/Reading/PracticePassage";
 import {
@@ -32,13 +33,27 @@ function PracticeSession({ set, typeLabel, onExit }) {
     [set, vals],
   );
 
+  const startedAt = useRef(Date.now());
   const check = () => {
     // Review mode adds chips / Explain text inside the question area,
     // so question highlights (stored as text offsets) would point to the wrong text.
     hl.clearZone("practice-questions");
     setChecked(true);
+    // Save to the backend (idempotent per set: re-checking updates, never duplicates).
+    recordAttempt({
+      kind: "reading_type",
+      clientId: `reading_type:${set.id}:${Math.floor(startedAt.current / 1000)}`,
+      refKey: set.id,
+      title: `${typeLabel} — ${set.title}`,
+      score,
+      totalQuestions: total,
+      timeSpent: Math.round((Date.now() - startedAt.current) / 1000),
+      answers: vals,
+      meta: { typeLabel },
+    });
   };
   const retry = () => {
+    startedAt.current = Date.now();
     setVals({});
     setChecked(false);
   };

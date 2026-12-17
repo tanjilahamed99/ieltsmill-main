@@ -29,6 +29,10 @@ router.get("/article/:type/:id", articleAccess, article.getArticleById);
 
 // The dashboard lists a student's own attempts, so listing needs no page key.
 router.get("/attempts", attempt.getTestAttempts);
+// Browser-scored activity: practice sets, articles, writing tasks.
+// Only the student's own data, so no page key is needed.
+router.post("/attempts/record", attempt.recordAttempt);
+router.delete("/attempts/record/:clientId", attempt.deleteRecordedAttempt);
 router.post("/attempts/start", fullTest, attempt.startTestAttempt);
 router.put("/attempts/:attemptId/save", fullTest, attempt.saveTestAttempt);
 router.get(

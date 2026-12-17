@@ -10,6 +10,8 @@ import {
   selectAttemptsLoading,
   selectAttemptsError 
 } from "@/features/slice/Attemptslice";
+import { flushPendingAttempts } from "@/lib/recordAttempt";
+import { makeDemoAttempts, buildStats } from "@/lib/demoAttempts";
 
 const C = {
   primary: "#EF4444",
@@ -106,6 +108,8 @@ function TypePill({ type }) {
     reading: { icon: "📖", color: "#10B981", bg: "#ECFDF5" },
     writing: { icon: "✍️", color: "#F59E0B", bg: "#FFFBEB" },
     full: { icon: "🏆", color: "#EF4444", bg: "#FEF2F2" },
+    practice: { icon: "🎯", color: "#8B5CF6", bg: "#F5F3FF" },
+    article: { icon: "📰", color: "#0EA5E9", bg: "#F0F9FF" },
   };
   const t = map[type] || { icon: "📝", color: "#6B7280", bg: "#F9FAFB" };
   return (
@@ -274,6 +278,8 @@ function EmptyState({ type }) {
       path: "/article",
     },
     full: { icon: "🏆", label: "No full mock tests yet", path: "/article" },
+    practice: { icon: "🎯", label: "No question-type practice yet", path: "/reading" },
+    article: { icon: "📰", label: "No articles completed yet", path: "/article" },
     in_progress: {
       icon: "⏳",
       label: "No tests in progress",
@@ -424,6 +430,8 @@ function TypeProgress({ attempts }) {
     { key: "reading", label: "Reading", icon: "📖", color: "#10B981" },
     { key: "writing", label: "Writing", icon: "✍️", color: "#F59E0B" },
     { key: "full", label: "Full Test", icon: "🏆", color: "#EF4444" },
+    { key: "practice", label: "Practice", icon: "🎯", color: "#8B5CF6" },
+    { key: "article", label: "Articles", icon: "📰", color: "#0EA5E9" },
   ];
 
   return (
@@ -698,8 +706,8 @@ function AttemptDetailModal({ attempt, onClose, onRetry, onContinue }) {
 export default function DashboardPage() {
   const router = useRouter();
   const dispatch = useAppDispatch();
-  const stats = useAppSelector(selectStats);
-  const allAttempts = useAppSelector((s) => s.attempts.list);
+  const realStats = useAppSelector(selectStats);
+  const realAttempts = useAppSelector((s) => s.attempts.list);
   const loading = useAppSelector(selectAttemptsLoading);
   const error = useAppSelector(selectAttemptsError);
   const user = useAppSelector((state) => state.auth.user);
@@ -708,10 +716,23 @@ export default function DashboardPage() {
   const [sortBy, setSortBy] = useState("date");
   const [viewAttempt, setViewAttempt] = useState(null);
 
+  // Sample data, shown only while the student has no real attempts yet.
+  // Built after mount so server and browser render the same HTML.
+  const [showDemo, setShowDemo] = useState(true);
+  const [demoList, setDemoList] = useState([]);
+  useEffect(() => setDemoList(makeDemoAttempts()), []);
+  const usingDemo = showDemo && !loading && realAttempts.length === 0 && demoList.length > 0;
+  const allAttempts = usingDemo ? demoList : realAttempts;
+  const stats = useMemo(
+    () => (usingDemo ? buildStats(demoList) : realStats),
+    [usingDemo, demoList, realStats],
+  );
+
   // Fetch attempts when user is loaded
   useEffect(() => {
     if (user?._id) {
-      dispatch(fetchUserAttempts(user._id));
+      // Re-send anything that couldn't be saved earlier (offline etc.), then load.
+      flushPendingAttempts().finally(() => dispatch(fetchUserAttempts(user._id)));
     }
   }, [dispatch, user?._id]);
 
@@ -753,11 +774,13 @@ export default function DashboardPage() {
         (a) => a.testType === "full" && a.status === "submitted",
       ).length,
     },
+    { key: "practice", label: "Practice", count: stats.practice || 0 },
+    { key: "article", label: "Articles", count: stats.article || 0 },
     { key: "in_progress", label: "In Progress", count: inProgress.length },
   ];
 
   // Loading state
-  if (loading && allAttempts.length === 0) {
+  if (loading && realAttempts.length === 0) {
     return (
       <div className="min-h-[50vh] flex items-center justify-center">
         <div className="animate-spin rounded-full h-12 w-12 border-4 border-red-500 border-t-transparent" />
@@ -766,7 +789,7 @@ export default function DashboardPage() {
   }
 
   // Error state
-  if (error && allAttempts.length === 0) {
+  if (error && realAttempts.length === 0 && !usingDemo && !showDemo) {
     return (
       <div className="min-h-[50vh] flex items-center justify-center">
         <div className="text-center">
@@ -783,6 +806,18 @@ export default function DashboardPage() {
 
   return (
     <>
+          {usingDemo && (
+            <div className="mb-5 bg-sky-50 border border-sky-200 rounded-2xl px-4 py-3 flex items-center justify-between gap-3">
+              <p className="text-xs text-sky-800">
+                <span className="font-bold">Sample data.</span> This is an example of how your progress will look. Your real results replace it after your first test.
+              </p>
+              <button
+                onClick={() => setShowDemo(false)}
+                className="text-xs font-bold text-sky-700 hover:text-sky-900 shrink-0">
+                Hide
+              </button>
+            </div>
+          )}
           <div className="grid lg:grid-cols-[1fr_320px] gap-5 mb-6">
             <PracticeHero />
             <ProfileCard user={user} stats={stats} />

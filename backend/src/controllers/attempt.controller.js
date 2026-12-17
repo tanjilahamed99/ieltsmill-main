@@ -2,13 +2,51 @@ const { User, ListeningTest, ReadingTest, TestAttempt } = require("../models");
 const { TEST_MODELS } = require("../utils/testHelpers");
 const { getListeningBand, getReadingBand, calcOverallBand, isCorrect } = require("../utils/bandScore");
 
+
+// ── helpers ──────────────────────────────────────────────────────────────────
+const isId = (v) => /^[a-f\d]{24}$/i.test(String(v));
+
+// Only ever returns an attempt that belongs to the signed-in user.
+async function findOwnAttempt(req, extend) {
+  const id = req.params.attemptId;
+  if (!isId(id)) return null;
+  const q = TestAttempt.findOne({ _id: id, userId: req.user._id });
+  return extend ? extend(q) : q;
+}
+
+
+const LIST_FIELDS =
+  "testType kind refKey testTitle seriesId testNumber status startedAt submittedAt timeSpent " +
+  "listeningBand readingBand writingBand overallBand band score totalQuestions wordCount writingPending " +
+  "listeningScore readingScore listeningSectionScores readingSectionScores clientId source meta";
+
+// Flat shape the dashboard expects: one band, one score/total, an attemptId.
+function shape(a) {
+  const total =
+    a.totalQuestions ??
+    (a.testType === "listening" || a.testType === "reading" ? 40 : null);
+  const score = a.score ?? a.readingScore ?? a.listeningScore ?? null;
+  const band =
+    a.overallBand ?? a.band ?? a.readingBand ?? a.listeningBand ?? a.writingBand ?? null;
+  return {
+    ...a,
+    attemptId: String(a._id),
+    band,
+    score,
+    totalQuestions: score != null ? total : a.totalQuestions ?? null,
+    sectionScores: a.readingSectionScores || a.listeningSectionScores || undefined,
+    writingPending:
+      a.writingPending ?? (a.testType === "writing" && band == null && a.status === "submitted"),
+  };
+}
 exports.startTestAttempt = async (req, res) => {
   try {
-    const { testType, testId, userId } = req.body;
-    if (!testType || !testId || !userId)
+    const { testType, testId } = req.body;
+    const userId = req.user._id;
+    if (!testType || !testId)
       return res.status(400).json({
         success: false,
-        message: "Missing testType, testId or userId",
+        message: "Missing testType or testId",
       });
 
     const Model = TEST_MODELS[testType];
@@ -57,7 +95,7 @@ exports.startTestAttempt = async (req, res) => {
 
 exports.saveTestAttempt = async (req, res) => {
   try {
-    const attempt = await TestAttempt.findById(req.params.attemptId);
+    const attempt = await findOwnAttempt(req);
     if (!attempt)
       return res
         .status(404)
@@ -91,10 +129,10 @@ exports.saveTestAttempt = async (req, res) => {
 
 exports.getTestAttemptResult = async (req, res) => {
   try {
-    const attempt = await TestAttempt.findById(req.params.attemptId)
+    const attempt = await findOwnAttempt(req, (q) => q
       .populate("listeningTestId")
       .populate("readingTestId")
-      .populate("writingTestId");
+      .populate("writingTestId"));
     if (!attempt)
       return res.status(404).json({ success: false, message: "Not found" });
     if (attempt.status === "in_progress")
@@ -131,7 +169,7 @@ exports.getTestAttemptResult = async (req, res) => {
 
 exports.submitTestAttempt = async (req, res) => {
   try {
-    const attempt = await TestAttempt.findById(req.params.attemptId);
+    const attempt = await findOwnAttempt(req);
     if (!attempt)
       return res
         .status(404)
@@ -298,21 +336,18 @@ exports.submitTestAttempt = async (req, res) => {
 
 exports.getTestAttempts = async (req, res) => {
   try {
-    const { userId, testType, status } = req.query;
+    const { testType, status } = req.query;
     const page = parseInt(req.query.page) || 1;
-    const limit = parseInt(req.query.limit) || 20;
+    const limit = Math.min(parseInt(req.query.limit) || 20, 100);
     const skip = (page - 1) * limit;
 
-    const query = {};
-    if (userId) query.userId = userId;
+    const query = { userId: req.user._id };
     if (testType) query.testType = testType;
     if (status) query.status = status;
 
     const [attempts, total] = await Promise.all([
       TestAttempt.find(query)
-        .select(
-          "testType testTitle seriesId testNumber status listeningBand readingBand writingBand overallBand submittedAt timeSpent",
-        )
+        .select(LIST_FIELDS)
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit)
@@ -322,7 +357,7 @@ exports.getTestAttempts = async (req, res) => {
 
     res.json({
       success: true,
-      data: attempts,
+      data: attempts.map(shape),
       pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
     });
   } catch (err) {
@@ -332,74 +367,153 @@ exports.getTestAttempts = async (req, res) => {
 
 exports.getTotalAttempt = async (req, res) => {
   try {
-    const { userId } = req.params;
+    // Always the signed-in user. The :userId param is kept for URL
+    // compatibility but is never trusted.
+    const raw = await TestAttempt.find({ userId: req.user._id })
+      .select(LIST_FIELDS)
+      .sort({ submittedAt: -1, createdAt: -1 })
+      .lean();
+    const attempts = raw.map(shape);
 
-    // Validate userId
-    if (!userId) {
-      return res.status(400).json({
-        success: false,
-        message: "User ID is required",
-      });
-    }
-
-    // Get all test attempts for this user
-    const testAttempts = await TestAttempt.find({ userId: userId })
-      .sort({ submittedAt: -1 }) // Sort by most recent first
-      .lean(); // Convert to plain JavaScript objects
-
-    // Calculate statistics
-    const completedTests = testAttempts.filter((t) => t.status === "submitted");
-    const inProgressTests = testAttempts.filter(
-      (t) => t.status === "in_progress",
-    );
-
-    // Calculate average band
-    const bands = completedTests
-      .map((t) => t.overallBand)
-      .filter((b) => b != null);
-    const avgBand =
-      bands.length > 0 ? bands.reduce((a, b) => a + b, 0) / bands.length : null;
-
-    // Calculate best band
-    const bestBand = bands.length > 0 ? Math.max(...bands) : null;
-
-    // Calculate total time spent
-    const totalTimeSpent = completedTests.reduce(
-      (sum, test) => sum + (test.timeSpent || 0),
-      0,
-    );
-
-    // Count by test type
-    const listeningCount = completedTests.filter(
-      (t) => t.testType === "listening",
-    ).length;
-    const readingCount = completedTests.filter(
-      (t) => t.testType === "reading",
-    ).length;
-    const writingCount = completedTests.filter(
-      (t) => t.testType === "writing",
-    ).length;
-    const fullTestCount = completedTests.filter(
-      (t) => t.testType === "full",
-    ).length;
+    const done = attempts.filter((t) => t.status === "submitted");
+    const bands = done.map((t) => t.overallBand || t.band).filter((b) => b != null);
+    const count = (t) => done.filter((a) => a.testType === t).length;
 
     res.json({
       success: true,
       data: {
-        attempts: testAttempts,
+        attempts,
         stats: {
-          total: completedTests.length,
-          inProgress: inProgressTests.length,
-          avgBand: avgBand ? parseFloat(avgBand.toFixed(1)) : null,
-          bestBand: bestBand,
-          totalTimeSpent: totalTimeSpent,
-          listening: listeningCount,
-          reading: readingCount,
-          writing: writingCount,
-          full: fullTestCount,
+          total: done.length,
+          inProgress: attempts.filter((t) => t.status === "in_progress").length,
+          avgBand: bands.length
+            ? parseFloat((bands.reduce((a, b) => a + b, 0) / bands.length).toFixed(1))
+            : null,
+          bestBand: bands.length ? Math.max(...bands) : null,
+          totalTimeSpent: done.reduce((n, t) => n + (t.timeSpent || 0), 0),
+          listening: count("listening"),
+          reading: count("reading"),
+          writing: count("writing"),
+          full: count("full"),
+          practice: count("practice"),
+          article: count("article"),
         },
       },
     });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// ── Record a finished activity ──────────────────────────────────────────────
+// Used by pages that run in the browser: reading practice sets, article
+// completion, writing tasks, local reading/listening tests.
+// Idempotent: the same (user, clientId) updates instead of duplicating.
+const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : null);
+
+const KINDS = {
+  reading_type: "practice",
+  reading_test: "reading",
+  listening_test: "listening",
+  writing_task: "writing",
+  article_reading: "article",
+  article_writing: "article",
+};
+
+exports.recordAttempt = async (req, res) => {
+  try {
+    const b = req.body || {};
+    const testType = KINDS[b.kind];
+    if (!testType)
+      return res.status(400).json({ success: false, message: "Unknown kind" });
+
+    const clientId = b.clientId ? String(b.clientId).slice(0, 120) : undefined;
+    const total = num(b.totalQuestions);
+    const totalQuestions = total != null ? clamp(Math.round(total), 0, 200) : null;
+    const sc = num(b.score);
+    const score =
+      sc != null ? clamp(Math.round(sc), 0, totalQuestions ?? 200) : null;
+
+    // Band only for question-based work with enough questions to mean something.
+    let band = null;
+    if (score != null && totalQuestions >= 10 && ["reading", "listening"].includes(testType)) {
+      const as40 = Math.round((score / totalQuestions) * 40);
+      band = b.kind === "listening_test" ? getListeningBand(as40) : getReadingBand(as40);
+    }
+
+    const wordCount = clamp(Math.round(num(b.wordCount) || 0), 0, 5000);
+    const isWriting = testType === "writing";
+    const now = new Date();
+
+    const doc = {
+      userId: req.user._id,
+      testType,
+      kind: b.kind,
+      refKey: String(b.refKey || "").slice(0, 120),
+      testTitle: String(b.title || "").slice(0, 200),
+      seriesId: String(b.seriesId || "").slice(0, 60),
+      testNumber: clamp(Math.round(num(b.testNumber) || 0), 0, 100000),
+      status: "submitted",
+      submittedAt: now,
+      timeSpent: clamp(Math.round(num(b.timeSpent) || 0), 0, 6 * 3600),
+      score,
+      totalQuestions,
+      band,
+      wordCount,
+      writingPending: isWriting,
+      source: "client",
+      meta: b.meta && typeof b.meta === "object" ? b.meta : undefined,
+    };
+    if (band != null) {
+      if (testType === "reading") doc.readingBand = band;
+      if (testType === "listening") doc.listeningBand = band;
+      doc.overallBand = band;
+    }
+    if (isWriting && typeof b.responseText === "string") {
+      doc.writingTaskResults = [
+        {
+          taskNumber: clamp(Math.round(num(b.taskNumber) || 1), 1, 2),
+          responseText: b.responseText.slice(0, 20000),
+          wordCount,
+          scoredBy: "none",
+        },
+      ];
+    }
+    if (b.answers && typeof b.answers === "object") {
+      doc.answers = new Map(
+        Object.entries(b.answers)
+          .slice(0, 200)
+          .map(([k, v]) => [String(k).replace(/[.$]/g, "_"), v]),
+      );
+    }
+
+    let attempt;
+    if (clientId) {
+      attempt = await TestAttempt.findOneAndUpdate(
+        { userId: req.user._id, clientId },
+        { $set: doc, $setOnInsert: { startedAt: now, clientId } },
+        { new: true, upsert: true, setDefaultsOnInsert: true },
+      );
+    } else {
+      attempt = await TestAttempt.create({ ...doc, startedAt: now });
+    }
+    res.status(201).json({ success: true, data: shape(attempt.toObject()) });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// Un-mark something (e.g. "mark as not complete" on an article).
+exports.deleteRecordedAttempt = async (req, res) => {
+  try {
+    const clientId = String(req.params.clientId || "");
+    const r = await TestAttempt.deleteOne({
+      userId: req.user._id,
+      clientId,
+      source: "client",
+    });
+    res.json({ success: true, deleted: r.deletedCount });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }

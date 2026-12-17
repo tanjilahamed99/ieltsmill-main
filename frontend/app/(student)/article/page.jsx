@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, Suspense } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { articleList } from "@/action/student";
+import { articleList, getMyAttempts } from "@/action/student";
 
 // ─── Data Fetcher ─────────────────────────────────────────────────────────────
 const fetchPractices = async (type, page = 1) => {
@@ -604,6 +604,32 @@ function ArticleContent() {
   );
   const initialPage = parseInt(searchParams.get("page"), 10) || 1;
 
+  // Completed articles live on the server. Merge them into localStorage (which the
+  // badges read) so completion follows the student to another browser or device.
+  const [syncTick, setSyncTick] = useState(0);
+  useEffect(() => {
+    let off = false;
+    (async () => {
+      try {
+        const { data } = await getMyAttempts("article");
+        if (off || !data?.success) return;
+        let changed = false;
+        for (const a of data.data) {
+          const type = a.kind === "article_writing" ? "writing" : "reading";
+          const key = "macron_completed_" + type;
+          const ids = JSON.parse(localStorage.getItem(key) || "[]");
+          if (a.refKey && !ids.includes(a.refKey)) {
+            ids.push(a.refKey);
+            localStorage.setItem(key, JSON.stringify(ids));
+            changed = true;
+          }
+        }
+        if (changed) setSyncTick((n) => n + 1);
+      } catch {}
+    })();
+    return () => { off = true; };
+  }, []);
+
   const handleTypeChange = (type) => {
     setActiveType(type);
     // Switching tabs resets to page 1 for that tab.
@@ -615,7 +641,7 @@ function ArticleContent() {
 
   return (
     <div className="-mx-4 sm:-mx-6 -my-6 sm:-my-8 bg-slate-50">
-      <main>
+      <main key={syncTick}>
         {/* Content */}
         <div className="mx-auto max-w-[1200px] px-4 pb-15 pt-10 sm:px-6 sm:pb-20 sm:pt-15">
           {activeType === "reading" && (
