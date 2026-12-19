@@ -6,6 +6,7 @@ const series = require("../controllers/series.controller");
 const upload = require("../controllers/upload.controller");
 const article = require("../controllers/article.controller");
 const user = require("../controllers/user.controller");
+const review = require("../controllers/review.controller");
 
 const router = Router();
 
@@ -51,5 +52,11 @@ router.get("/users", user.getAllUsers);
 router.put("/users/:id/permissions", user.updateUserPermissions);
 router.put("/users/:id/:status", user.updateUserStatus);
 router.delete("/user/:id", user.deleteUser);
+
+// Writing + full-test submissions: review, mark, email the result
+router.get("/submissions", review.listSubmissions);
+router.get("/submissions/:id", review.getSubmission);
+router.put("/submissions/:id/mark", review.markSubmission);
+router.post("/submissions/:id/email", review.emailSubmission);
 
 module.exports = router;

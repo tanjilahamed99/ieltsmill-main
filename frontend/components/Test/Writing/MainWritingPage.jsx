@@ -160,6 +160,7 @@ const MainWritingPage = ({
       responseText: text,
       wordCount: text.trim().split(/\s+/).length,
       timeSpent: Math.round((Date.now() - startedAtRef.current) / 1000),
+      meta: { prompt: String(recordMeta.prompt || "").slice(0, 4000) },
     });
   }, [singlePart, recordMeta, answers, activePart, testId]);
 

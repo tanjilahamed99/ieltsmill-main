@@ -17,6 +17,7 @@ import {
   Menu,
   X,
   Lock,
+  ClipboardCheck,
 } from "lucide-react";
 import { hasAccess } from "@/lib/access";
 
@@ -25,6 +26,7 @@ import { hasAccess } from "@/lib/access";
 // for the student (admins are never locked). The dashboard has no key.
 export const STUDENT_NAV = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/full-test", label: "Full Test", icon: ClipboardCheck, access: "full-test" },
   { divider: true },
   { href: "/reading", label: "Reading", icon: BookOpen, access: "reading" },
   { href: "/writing", label: "Writing", icon: PenLine, access: "writing" },

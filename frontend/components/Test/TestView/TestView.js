@@ -30,7 +30,7 @@ function normalise(s) {
   return (s || "").toLowerCase().trim().replace(/\s+/g, " ");
 }
 
-function calculateScore(answers, answerKey) {
+export function calculateScore(answers, answerKey) {
   let correct = 0;
   let total = 0;
 

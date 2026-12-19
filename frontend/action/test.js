@@ -24,5 +24,5 @@ export const writingById = ({ part, testNumber }) => {
 };
 // The student's own submitted writing tasks (newest first).
 export const getMyWritingAttempts = () => {
-  return API.get("/test/attempts?testType=writing&limit=100");
+  return API.get("/test/attempts?testType=writing&limit=100&detail=1");
 };

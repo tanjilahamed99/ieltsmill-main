@@ -120,8 +120,8 @@ export default function WritingTestPage() {
   if (loading) return <div className="flex min-h-screen items-center justify-center bg-paper"><Loader2 className="h-6 w-6 animate-spin text-muted" /></div>;
   if (error || !test) return <div className="p-10 text-center">{error}</div>;
 
-  const isMarked = myAttempt?.status === "marked";
-  const isPending = myAttempt?.status === "submitted";
+  const isMarked = myAttempt?.reviewStatus === "marked";
+  const isPending = !!myAttempt && !isMarked;
 
   // ────────────────────────────────────────────────────────────
   // FULL-SCREEN TEST MODE
@@ -139,7 +139,7 @@ export default function WritingTestPage() {
           testId={test.testNumber}
           singlePart={true}
           hideTopBar={true}
-          recordMeta={{ slug: id, title: test.title, taskNumber: test.partNumber }}
+          recordMeta={{ slug: id, title: test.title, taskNumber: test.partNumber, prompt: singlePart.prompt }}
           onExit={() => setIsTestMode(false)}
           WRITING_PART={[
             {
@@ -226,7 +226,18 @@ export default function WritingTestPage() {
               const answerText = stored?.answer ?? myAttempt.writingTaskResults?.[i]?.responseText ?? "";
               const wordCount = countWords(answerText);
               const minWords = part.minWords ?? 150;
-              const mark = myAttempt.marks?.find((m) => m.partIndex === i);
+              const r = myAttempt.writingTaskResults?.[i];
+              const mark =
+                isMarked && r
+                  ? {
+                      overallBand: r.bandScore,
+                      TA: { band: r.taskAchievement },
+                      CC: { band: r.coherenceCohesion },
+                      LR: { band: r.lexicalResource },
+                      GRA: { band: r.grammaticalRange },
+                      feedback: r.feedback,
+                    }
+                  : null;
 
               return (
                 <div key={i} className="overflow-hidden rounded-2xl border border-line bg-paper-raised">

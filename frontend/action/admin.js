@@ -66,3 +66,15 @@ export const adminUpdateUserPermissions = (id, permissions) => {
 export const adminDeleteUser = (id) => {
   return API.delete(`/admin/user/${id}`);
 };
+
+// ── Writing / full-test submissions (review, mark, email) ──
+export const adminSubmissionList = ({ kind, status = "all", q = "", page = 1 }) => {
+  const p = new URLSearchParams({ kind, status, page, limit: 20 });
+  if (q) p.set("q", q);
+  return API.get(`/admin/submissions?${p.toString()}`);
+};
+export const adminSubmissionGet = (id) => API.get(`/admin/submissions/${id}`);
+export const adminSubmissionMark = (id, body) =>
+  API.put(`/admin/submissions/${id}/mark`, body);
+export const adminSubmissionEmail = (id) =>
+  API.post(`/admin/submissions/${id}/email`);

@@ -119,6 +119,13 @@ const TestAttemptSchema = new Schema(
     responses: { type: Schema.Types.Mixed, default: undefined },
     meta: { type: Schema.Types.Mixed, default: undefined },
 
+    // ── Teacher review (writing) ──────────────────────────────────────────────
+    reviewStatus: { type: String, enum: ["pending", "marked"], default: undefined },
+    generalFeedback: { type: String, default: "" },
+    markedAt: { type: Date, default: null },
+    markedBy: { type: Schema.Types.ObjectId, ref: "User", default: null },
+    emailedAt: { type: Date, default: null },
+
     // ── Admin flags ───────────────────────────────────────────────────────────
     flagged: { type: Boolean, default: false },
     flagReason: { type: String, default: "" },

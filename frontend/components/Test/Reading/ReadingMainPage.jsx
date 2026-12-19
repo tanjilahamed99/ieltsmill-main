@@ -8,14 +8,13 @@ import {
   QuestionBlock,
   ResultModal,
   SelectionPopup,
-  useDivider,
-} from "@/components/Test/Reading/ReadingAllComponents";
-import { BottomNav } from "@/components/Test/BottomNav";
-import {
+  HighlightRoot,
   NoteModal,
   NotesPanel,
   useHighlightsAndNotes,
-} from "@/components/Test/Listening/AllCompo";
+  useDivider,
+} from "@/components/Test/Reading/ReadingAllComponents";
+import { BottomNav } from "@/components/Test/BottomNav";
 import { useExitGuard } from "@/hooks/Useexitguard";
 
 const TOTAL_SEC = 40 * 60;
@@ -309,14 +308,22 @@ export default function ReadingMainPage({testId, ReadingPassage}) {
     ${mobileTab === "passage" ? "flex" : "hidden"}
     sm:flex`}
               style={{ width: `${split}%` }}>
-              <PassageContent
-                passage={passage}
-                highlights={highlights}
-                handleSelect={handleSelect}
-                vals={vals}
-                onChange={onChange}
-                submitted={submitted}
-              />
+              <div className="w-full">
+                <HighlightRoot
+                  zoneId={`reading-passage-${activePassage}`}
+                  highlightKey="reading-passage"
+                  highlights={highlights}
+                  onSelect={handleSelect}>
+                  <PassageContent
+                    passage={passage}
+                    highlights={highlights}
+                    handleSelect={handleSelect}
+                    vals={vals}
+                    onChange={onChange}
+                    submitted={submitted}
+                  />
+                </HighlightRoot>
+              </div>
             </div>
 
             {/* DIVIDER */}
@@ -356,18 +363,24 @@ export default function ReadingMainPage({testId, ReadingPassage}) {
     sm:flex`}
               style={{ width: `${100 - split}%` }}>
               <div className="w-full p-3 sm:p-4 pb-20 max-w-2xl">
-                {passage.questions.map((block, i) => (
-                  <QuestionBlock
-                    key={i}
-                    block={block}
-                    passage={passage}
-                    vals={vals}
-                    onChange={onChange}
-                    submitted={submitted}
-                    highlights={highlights}
-                    onSelect={handleSelect}
-                  />
-                ))}
+                <HighlightRoot
+                  zoneId={`reading-questions-${activePassage}`}
+                  highlightKey="reading-questions"
+                  highlights={highlights}
+                  onSelect={handleSelect}>
+                  {passage.questions.map((block, i) => (
+                    <QuestionBlock
+                      key={i}
+                      block={block}
+                      passage={passage}
+                      vals={vals}
+                      onChange={onChange}
+                      submitted={submitted}
+                      highlights={highlights}
+                      onSelect={handleSelect}
+                    />
+                  ))}
+                </HighlightRoot>
               </div>
             </div>
           </div>
@@ -424,6 +437,7 @@ export default function ReadingMainPage({testId, ReadingPassage}) {
 
       <style>{`
         * { box-sizing: border-box; }
+        ::highlight(reading-passage), ::highlight(reading-questions) { background-color: #fef08a; color: #713f12; }
         ::-webkit-scrollbar { width: 4px; }
         ::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 10px; }
         ::-webkit-scrollbar-thumb:hover { background: #9ca3af; }

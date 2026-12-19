@@ -23,7 +23,9 @@ import {
   ExitModal,
   ResultsSummary,
   SectionCard,
+  calculateScore,
 } from "@/components/Test/TestView/TestView";
+import { recordAttempt } from "@/lib/recordAttempt";
 import { useSessionInit } from "@/hooks/Usesessioninit";
 import { SECTION_META } from "@/mock/SectionMeta";
 
@@ -43,6 +45,33 @@ export default function TestMainPage({
   const isComplete = useTestStore(selectIsComplete);
 
   const { ready } = useSessionInit(testId, testTitle);
+
+  // When all three sections are done, save the whole mock test to the backend.
+  // The clientId is tied to this session's start time, so it is saved once per
+  // attempt (a retake starts a new session and a new record).
+  const session = useTestStore((s) => s.sessions[s.activeTestId]);
+  useEffect(() => {
+    if (!isComplete || !session || !listeningAnswer || !readingAnswer) return;
+    const sec = session.sections;
+    const l = calculateScore(sec.listening.answers || {}, listeningAnswer);
+    const r = calculateScore(sec.reading.answers || {}, readingAnswer);
+    recordAttempt({
+      kind: "full_test",
+      clientId: `full_test:${testId}:${session.sessionStart}`,
+      refKey: String(testId),
+      title: testTitle,
+      testNumber: Number(testId) || 0,
+      sections: {
+        listening: { score: l.score, total: l.total },
+        reading: { score: r.score, total: r.total },
+      },
+      writing: [sec.writing.answers?.part_1, sec.writing.answers?.part_2],
+      timeSpent: Math.round(
+        ((sec.writing.submittedAt || Date.now()) - session.sessionStart) / 1000,
+      ),
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isComplete, session?.sessionStart]);
   const completedCount = SECTION_ORDER.filter(
     (id) =>
       sections[id].status === "completed" || sections[id].status === "time-up",

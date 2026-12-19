@@ -3225,7 +3225,7 @@ export function QuestionBlock({
   highlights,
   onSelect,
   isReviewMode,
-  ANSWER_KEY,
+  ANSWER_KEY = {}, // the full-test page passes no key; only review mode needs it
 }) {
   const props = {
     block,

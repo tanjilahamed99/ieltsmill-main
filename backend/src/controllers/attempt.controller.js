@@ -16,6 +16,7 @@ async function findOwnAttempt(req, extend) {
 
 
 const LIST_FIELDS =
+  "reviewStatus markedAt writingBand " +
   "testType kind refKey testTitle seriesId testNumber status startedAt submittedAt timeSpent " +
   "listeningBand readingBand writingBand overallBand band score totalQuestions wordCount writingPending " +
   "listeningScore readingScore listeningSectionScores readingSectionScores clientId source meta";
@@ -35,8 +36,10 @@ function shape(a) {
     score,
     totalQuestions: score != null ? total : a.totalQuestions ?? null,
     sectionScores: a.readingSectionScores || a.listeningSectionScores || undefined,
-    writingPending:
-      a.writingPending ?? (a.testType === "writing" && band == null && a.status === "submitted"),
+    writingPending: a.reviewStatus
+      ? a.reviewStatus !== "marked"
+      : a.writingPending ??
+        (a.testType === "writing" && band == null && a.status === "submitted"),
   };
 }
 exports.startTestAttempt = async (req, res) => {
@@ -347,7 +350,8 @@ exports.getTestAttempts = async (req, res) => {
 
     const [attempts, total] = await Promise.all([
       TestAttempt.find(query)
-        .select(LIST_FIELDS)
+        // ?detail=1 also returns the written answers and teacher feedback
+        .select(req.query.detail ? LIST_FIELDS + " writingTaskResults generalFeedback" : LIST_FIELDS)
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit)
@@ -417,6 +421,7 @@ const KINDS = {
   reading_test: "reading",
   listening_test: "listening",
   writing_task: "writing",
+  full_test: "full",
   article_reading: "article",
   article_writing: "article",
 };
@@ -442,8 +447,42 @@ exports.recordAttempt = async (req, res) => {
       band = b.kind === "listening_test" ? getListeningBand(as40) : getReadingBand(as40);
     }
 
+    // Full mock test: listening + reading are scored in the browser against the
+    // answer keys; the server converts each raw score (out of 40) to a band.
+    let fullExtra = null;
+    if (b.kind === "full_test") {
+      const sec = b.sections || {};
+      const raw = (k) => {
+        const r = clamp(Math.round(num(sec[k]?.score) || 0), 0, 40);
+        const t = clamp(Math.round(num(sec[k]?.total) || 40), 1, 40);
+        return { r, t, as40: Math.round((r / t) * 40) };
+      };
+      const L = raw("listening");
+      const R = raw("reading");
+      const lb = getListeningBand(L.as40);
+      const rb = getReadingBand(R.as40);
+      fullExtra = {
+        listeningScore: L.r,
+        listeningBand: lb,
+        readingScore: R.r,
+        readingBand: rb,
+        // Writing is marked by a teacher, so the overall band uses L + R only for now.
+        overallBand: calcOverallBand([lb, rb]),
+        score: L.r + R.r,
+        totalQuestions: L.t + R.t,
+      };
+      const w = Array.isArray(b.writing) ? b.writing.slice(0, 2) : [];
+      if (w.length)
+        fullExtra.writingTaskResults = w.map((t, i) => ({
+          taskNumber: i + 1,
+          responseText: String(t || "").slice(0, 20000),
+          wordCount: String(t || "").trim().split(/\s+/).filter(Boolean).length,
+          scoredBy: "none",
+        }));
+    }
+
     const wordCount = clamp(Math.round(num(b.wordCount) || 0), 0, 5000);
-    const isWriting = testType === "writing";
+    const isWriting = testType === "writing" || testType === "full";
     const now = new Date();
 
     const doc = {
@@ -462,6 +501,7 @@ exports.recordAttempt = async (req, res) => {
       band,
       wordCount,
       writingPending: isWriting,
+      ...(isWriting ? { reviewStatus: "pending" } : {}),
       source: "client",
       meta: b.meta && typeof b.meta === "object" ? b.meta : undefined,
     };
@@ -470,7 +510,10 @@ exports.recordAttempt = async (req, res) => {
       if (testType === "listening") doc.listeningBand = band;
       doc.overallBand = band;
     }
-    if (isWriting && typeof b.responseText === "string") {
+    if (fullExtra) {
+      Object.assign(doc, fullExtra);
+      doc.band = fullExtra.overallBand;
+    } else if (isWriting && typeof b.responseText === "string") {
       doc.writingTaskResults = [
         {
           taskNumber: clamp(Math.round(num(b.taskNumber) || 1), 1, 2),
@@ -490,9 +533,14 @@ exports.recordAttempt = async (req, res) => {
 
     let attempt;
     if (clientId) {
+      // A re-send must never reset a teacher's marking, so reviewStatus is insert-only.
+      const { reviewStatus, ...rest } = doc;
       attempt = await TestAttempt.findOneAndUpdate(
         { userId: req.user._id, clientId },
-        { $set: doc, $setOnInsert: { startedAt: now, clientId } },
+        {
+          $set: rest,
+          $setOnInsert: { startedAt: now, clientId, ...(reviewStatus ? { reviewStatus } : {}) },
+        },
         { new: true, upsert: true, setDefaultsOnInsert: true },
       );
     } else {
