@@ -295,23 +295,28 @@ The case of starlings is a little different. These birds have a great aptitude f
         ],
       },
       {
-        type: "matchAnswer",
+        type: "matrix_match",
         heading: "Questions 23–26",
+        title:
+          "Match each bird with the point which it illustrates.",
         sub: "Look at the following types of birds (Questions 23-26) and the list of points which the author wishes to illustrate below.\nMatch each bird with the point which it illustrates.\nWrite the correct letter, A-G, in boxes 23-26 on your answer sheet.",
-        options: {
-          A: "an ability to orientate without previous training",
-          B: "the speed at which birds can fly",
-          C: "the ability to remember things seen previously",
-          D: "the effect of age on homing ability",
-          E: "the strength required to fly a great distance",
-          F: "a high success rate in finding nests",
-          G: "the importance of seasonal cues for migrating birds",
+        optionsList: {
+          heading: "List of Points",
+          options: [
+            { id: "A", text: "an ability to orientate without previous training" },
+            { id: "B", text: "the speed at which birds can fly" },
+            { id: "C", text: "the ability to remember things seen previously" },
+            { id: "D", text: "the effect of age on homing ability" },
+            { id: "E", text: "the strength required to fly a great distance" },
+            { id: "F", text: "a high success rate in finding nests" },
+            { id: "G", text: "the importance of seasonal cues for migrating birds" },
+          ],
         },
         items: [
-          { num: 23, q: "domestic pigeon" },
-          { num: 24, q: "alpine swift" },
-          { num: 25, q: "European stork" },
-          { num: 26, q: "starling" },
+          { n: 23, text: "domestic pigeon" },
+          { n: 24, text: "alpine swift" },
+          { n: 25, text: "European stork" },
+          { n: 26, text: "starling" },
         ],
       },
     ],
@@ -434,11 +439,11 @@ We have then a man of myriad and colourful parts, and perhaps not always the eas
       },
 
       {
-        type: "para_match_drag",
+        type: "complete_drag",
         heading: "Questions 32–35",
         title: "Complete the summary using the list of words, A-I, below.",
         sub: "Write the correct letter, A-I, in boxes 32-35 on your answer sheet.",
-        optionsList: {
+        wordList: {
           heading: "The Text of A New Voyage Round the World",
           options: [
             { id: "A", text: "Detailed illustrations" },
@@ -452,24 +457,16 @@ We have then a man of myriad and colourful parts, and perhaps not always the eas
             { id: "I", text: "Plain language" },
           ],
         },
-
         items: [
-          {
-            n: 32,
-            text: "The success of the book cannot solely be attributed to the originality of Dampier's ___.",
-          },
-          {
-            n: 33,
-            text: "It seems certain that Dampier worked on the book with a mystery ___.",
-          },
-          {
-            n: 34,
-            text: "Descriptions of ___ were inserted into the account of Dampier's adventures in a way that distracted the reader.",
-          },
-          {
-            n: 35,
-            text: "The responsibility for the final version of the book lies with the ___.",
-          },
+          { text: "The success of the book cannot solely be attributed to the originality of Dampier's " },
+          { n: 32 },
+          { text: ".\nIt seems certain that Dampier worked on the book with a mystery " },
+          { n: 33 },
+          { text: ".\nDescriptions of " },
+          { n: 34 },
+          { text: " were inserted into the account of Dampier's adventures in a way that distracted the reader.\nThe responsibility for the final version of the book lies with the " },
+          { n: 35 },
+          { text: "." },
         ],
       },
       {

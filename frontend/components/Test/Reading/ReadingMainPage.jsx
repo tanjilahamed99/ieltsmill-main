@@ -17,7 +17,7 @@ import {
 import { BottomNav } from "@/components/Test/BottomNav";
 import { useExitGuard } from "@/hooks/Useexitguard";
 
-const TOTAL_SEC = 40 * 60;
+const TOTAL_SEC = 60 * 60; // IELTS Reading is 60 minutes
 const fmt = (s) =>
   `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 

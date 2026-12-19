@@ -170,33 +170,37 @@ On a more optimistic note, one mental resource that only improves with time is s
         ],
       },
       {
-        type: "matchAnswer",
+        type: "matrix_match",
         heading: "Questions 10–13",
-        sub: "Look at the following statements and the list of people below. Match each statement with the correct person, A–E.",
-        questionTitle: "List of People",
-        options: {
-          A: "Stanley Rapoport",
-          B: "Marion Diamond",
-          C: "Warner Schaie",
-          D: "Harry Bahrick",
-          E: "Robert Kail",
+        title:
+          "Look at the following statements and the list of people below. Match each statement with the correct person, A–E.",
+        sub: "Match each statement with the correct person, A, B, C, D or E.\nWrite the correct letter, A–E, in boxes on your answer sheet.",
+        optionsList: {
+          heading: "List of People",
+          options: [
+            { id: "A", text: "Stanley Rapoport" },
+            { id: "B", text: "Marion Diamond" },
+            { id: "C", text: "Warner Schaie" },
+            { id: "D", text: "Harry Bahrick" },
+            { id: "E", text: "Robert Kail" },
+          ],
         },
         items: [
           {
-            num: 10,
-            q: "The educational system makes students aware of how their memory works.",
+            n: 10,
+            text: "The educational system makes students aware of how their memory works.",
           },
           {
-            num: 11,
-            q: "Although older people may use a different mental approach when completing a task, they can still achieve the same result as younger people.",
+            n: 11,
+            text: "Although older people may use a different mental approach when completing a task, they can still achieve the same result as younger people.",
           },
           {
-            num: 12,
-            q: "Being open to new ways of doing things can have a positive impact on your mental condition as we get older.",
+            n: 12,
+            text: "Being open to new ways of doing things can have a positive impact on your mental condition as we get older.",
           },
           {
-            num: 13,
-            q: "Both animals and humans need to exist in an environment full of interest.",
+            n: 13,
+            text: "Both animals and humans need to exist in an environment full of interest.",
           },
         ],
       },
@@ -495,28 +499,39 @@ The changes that global warming is going to bring to New Zealand during the 21st
         ],
       },
       {
-        type: "matchAnswer",
+        type: "matrix_match",
         heading: "Questions 33–35",
-        sub: "Complete the summary below. Choose NO MORE THAN TWO WORDS from the passage for each answer.",
-        questionTitle: "Rising sea levels",
-        options: {
-          A: "agriculture production",
-          B: "tropical waters",
-          C: "tidal waves",
-          D: "polar regions",
-          E: "global warming",
-          F: "coastal land",
-          G: "high tides",
+        title:
+          "Look at the following statements and the list of people below. Match each statement with the correct person, A–E.",
+        sub: "Match each statement with the correct person, A, B, C, D or E.\nWrite the correct letter, A–E, in boxes on your answer sheet.",
+        optionsList: {
+          heading: "List of People",
+          options: [
+            { id: "A", text: "agriculture production" },
+            { id: "B", text: "tropical waters" },
+            { id: "C", text: "tidal waves" },
+            { id: "D", text: "polar regions" },
+            { id: "E", text: "global warming" },
+            { id: "F", text: "coastal land" },
+            { id: "G", text: "high tides" },
+          ],
         },
         items: [
           {
-            num: 33,
-            q: "The extent of future sea level rises around New Zealand is uncertain and may be determined in the",
+            n: 33,
+            text: "The extent of future sea level rises around New Zealand is uncertain and may be determined in the",
           },
-          { num: 34, q: "Higher sea levels can lead to reduced" },
-          { num: 35, q: "and result in changes to the shape of" },
+          {
+            n: 34,
+            text: "Higher sea levels can lead to reduced",
+          },
+          {
+            n: 35,
+            text: "and result in changes to the shape of",
+          },
         ],
       },
+
       {
         type: "tfng",
         heading: "Questions 36–40",
