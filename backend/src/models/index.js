@@ -9,4 +9,7 @@ module.exports = {
   TestAttempt: require("./TestAttempt.model"),
   ReadingArticle: require("./ReadingArticle.model"),
   WritingArticle: require("./WritingArticle.model"),
+  ReadingPracticeSet: require("./ReadingPracticeSet.model"),
+  WritingType: require("./WritingType.model"),
+  WritingTopic: require("./WritingTopic.model"),
 };

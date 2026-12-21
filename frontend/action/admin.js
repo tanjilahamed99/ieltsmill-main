@@ -78,3 +78,40 @@ export const adminSubmissionMark = (id, body) =>
   API.put(`/admin/submissions/${id}/mark`, body);
 export const adminSubmissionEmail = (id) =>
   API.post(`/admin/submissions/${id}/email`);
+
+// ── Reading practice sets (passage excerpt + questions + explanation) ──
+export const adminReadingPracticeList = (type, status) => {
+  const p = new URLSearchParams();
+  if (type && type !== "all") p.set("type", type);
+  if (status && status !== "all") p.set("status", status);
+  return API.get(`/admin/reading-practice?${p.toString()}`);
+};
+export const adminReadingPracticeGet = (id) => API.get(`/admin/reading-practice/${id}`);
+export const adminReadingPracticeCreate = (body) => API.post("/admin/reading-practice", body);
+export const adminReadingPracticeUpdate = (id, body) => API.put(`/admin/reading-practice/${id}`, body);
+export const adminReadingPracticeStatus = (id, status) =>
+  API.patch(`/admin/reading-practice/${id}/status`, { status });
+export const adminReadingPracticeDelete = (id) => API.delete(`/admin/reading-practice/${id}`);
+
+// ── Writing Part 2: types, topics, tests ──
+export const adminWritingTypes = () => API.get("/admin/writing-types");
+export const adminWritingTypeCreate = (body) => API.post("/admin/writing-types", body);
+export const adminWritingTypeUpdate = (id, body) => API.put(`/admin/writing-types/${id}`, body);
+export const adminWritingTypeDelete = (id) => API.delete(`/admin/writing-types/${id}`);
+
+export const adminWritingTopics = () => API.get("/admin/writing-topics");
+export const adminWritingTopicCreate = (name) => API.post("/admin/writing-topics", { name });
+export const adminWritingTopicUpdate = (id, name) => API.put(`/admin/writing-topics/${id}`, { name });
+export const adminWritingTopicDelete = (id) => API.delete(`/admin/writing-topics/${id}`);
+
+export const adminWritingPart2List = ({ page = 1, type = "all", topic = "all", status = "all", q = "" } = {}) => {
+  const p = new URLSearchParams({ page, limit: 20, type, topic, status });
+  if (q) p.set("q", q);
+  return API.get(`/admin/writing-part2?${p.toString()}`);
+};
+export const adminWritingPart2Get = (id) => API.get(`/admin/writing-part2/${id}`);
+export const adminWritingPart2Create = (body) => API.post("/admin/writing-part2", body);
+export const adminWritingPart2Update = (id, body) => API.put(`/admin/writing-part2/${id}`, body);
+export const adminWritingPart2Status = (id, status) =>
+  API.patch(`/admin/writing-part2/${id}/status`, { status });
+export const adminWritingPart2Delete = (id) => API.delete(`/admin/writing-part2/${id}`);

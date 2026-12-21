@@ -7,6 +7,8 @@ const upload = require("../controllers/upload.controller");
 const article = require("../controllers/article.controller");
 const user = require("../controllers/user.controller");
 const review = require("../controllers/review.controller");
+const readingPractice = require("../controllers/readingPractice.controller");
+const writingAdmin = require("../controllers/writingAdmin.controller");
 
 const router = Router();
 
@@ -58,5 +60,31 @@ router.get("/submissions", review.listSubmissions);
 router.get("/submissions/:id", review.getSubmission);
 router.put("/submissions/:id/mark", review.markSubmission);
 router.post("/submissions/:id/email", review.emailSubmission);
+
+// Reading practice sets (passage excerpt + questions + explanation)
+router.get("/reading-practice", readingPractice.adminList);
+router.post("/reading-practice", readingPractice.adminCreate);
+router.get("/reading-practice/:id", readingPractice.adminGet);
+router.put("/reading-practice/:id", readingPractice.adminUpdate);
+router.patch("/reading-practice/:id/status", readingPractice.adminSetStatus);
+router.delete("/reading-practice/:id", readingPractice.adminDelete);
+
+// Writing Part 2: types, topics and tests
+router.get("/writing-types", writingAdmin.adminListTypes);
+router.post("/writing-types", writingAdmin.adminCreateType);
+router.put("/writing-types/:id", writingAdmin.adminUpdateType);
+router.delete("/writing-types/:id", writingAdmin.adminDeleteType);
+
+router.get("/writing-topics", writingAdmin.adminListTopics);
+router.post("/writing-topics", writingAdmin.adminCreateTopic);
+router.put("/writing-topics/:id", writingAdmin.adminUpdateTopic);
+router.delete("/writing-topics/:id", writingAdmin.adminDeleteTopic);
+
+router.get("/writing-part2", writingAdmin.adminListPart2);
+router.post("/writing-part2", writingAdmin.adminCreatePart2);
+router.get("/writing-part2/:id", writingAdmin.adminGetPart2);
+router.put("/writing-part2/:id", writingAdmin.adminUpdatePart2);
+router.patch("/writing-part2/:id/status", writingAdmin.adminSetPart2Status);
+router.delete("/writing-part2/:id", writingAdmin.adminDeletePart2);
 
 module.exports = router;

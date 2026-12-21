@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { LayoutDashboard, ClipboardList, Users, NotebookPen, PenLine, Trophy } from "lucide-react";
+import { LayoutDashboard, ClipboardList, Users, NotebookPen, PenLine, Trophy, BookOpenCheck, FileEdit } from "lucide-react";
 import { useAppDispatch, useAppSelector } from "@/features/Store";
 import { logout } from "@/features/slice/auth/authSlice";
 import { AdminRoute } from "@/Providers/PrivateRoute";
@@ -12,6 +12,8 @@ const ADMIN_NAV = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard, exact: true },
   { divider: true },
   { href: "/admin/tests", label: "Tests", icon: ClipboardList },
+  { href: "/admin/reading-practice", label: "Reading Practice", icon: BookOpenCheck },
+  { href: "/admin/writing-tasks", label: "Writing Tasks (Part 2)", icon: FileEdit },
   { href: "/admin/writing", label: "Writing Submissions", icon: PenLine },
   { href: "/admin/full-tests", label: "Full Test Submissions", icon: Trophy },
   { href: "/admin/users", label: "Users", icon: Users },

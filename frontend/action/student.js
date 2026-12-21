@@ -71,3 +71,11 @@ export const getPublicWritingTest = ({ id, type }) => {
 export const getMyWritingAttempts = ({ id, type }) => {
   return API.get(`/test/article/${type}/${id}`);
 };
+
+// Reading practice sets made in the admin panel (published only).
+export const readingPracticeList = (type) => {
+  return API.get(`/test/reading-practice${type ? `?type=${encodeURIComponent(type)}` : ""}`);
+};
+export const readingPracticeGet = (id) => {
+  return API.get(`/test/reading-practice/${id}`);
+};

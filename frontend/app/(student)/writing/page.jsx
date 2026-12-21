@@ -5,10 +5,12 @@ import React, {
   useEffect,
   useRef,
   useCallback,
+  useMemo,
   Suspense,
 } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
-import { writingList } from "@/action/test"; // adjust to wherever your test API file lives
+import { writingList, writingTypes } from "@/action/test";
+import { FALLBACK_TYPES, colorFor } from "@/lib/writingTypes";
 
 const synonyms = [
   { no: 1, word: "Important", s1: "crucial", s2: "vital", s3: "essential", s4: "significant" },
@@ -62,55 +64,6 @@ const synonyms = [
 
 const PAGE_SIZE = 10;
 
-const PART_TYPES = {
-  1: [
-    { value: "pie", label: "Pie Chart" },
-    { value: "bar", label: "Bar Chart" },
-    { value: "line", label: "Line Graph" },
-    { value: "table", label: "Table" },
-    { value: "process", label: "Process Diagram" },
-    { value: "map", label: "Map" },
-    { value: "change_table", label: "Change Table" },
-  ],
-  2: [
-    { value: "agree_disagree", label: "Agree / Disagree" },
-    { value: "both_view", label: "Discuss Both Views" },
-    { value: "advantages_disadvantages", label: "Advantages / Disadvantages" },
-    { value: "cause_effect", label: "Cause & Effect" },
-    { value: "problem_solution", label: "Problem / Solution" },
-  ],
-};
-
-const TYPE_LABEL = Object.fromEntries(
-  Object.values(PART_TYPES)
-    .flat()
-    .map((t) => [t.value, t.label]),
-);
-
-const DEFAULT_CFG = {
-  bg: "bg-slate-50",
-  text: "text-slate-700",
-  border: "border-slate-200",
-  accent: "#64748b",
-};
-
-const TYPE_CFG = {
-  // Part 1
-  pie: { bg: "bg-teal-50", text: "text-teal-700", border: "border-teal-200", accent: "#14b8a6" },
-  bar: { bg: "bg-emerald-50", text: "text-emerald-700", border: "border-emerald-200", accent: "#10b981" },
-  line: { bg: "bg-sky-50", text: "text-sky-700", border: "border-sky-200", accent: "#0ea5e9" },
-  table: { bg: "bg-indigo-50", text: "text-indigo-700", border: "border-indigo-200", accent: "#6366f1" },
-  process: { bg: "bg-cyan-50", text: "text-cyan-700", border: "border-cyan-200", accent: "#06b6d4" },
-  map: { bg: "bg-lime-50", text: "text-lime-700", border: "border-lime-200", accent: "#84cc16" },
-  change_table: { bg: "bg-blue-50", text: "text-blue-700", border: "border-blue-200", accent: "#3b82f6" },
-  // Part 2
-  agree_disagree: { bg: "bg-orange-50", text: "text-orange-700", border: "border-orange-200", accent: "#f97316" },
-  both_view: { bg: "bg-red-50", text: "text-red-700", border: "border-red-200", accent: "#ef4444" },
-  advantages_disadvantages: { bg: "bg-violet-50", text: "text-violet-700", border: "border-violet-200", accent: "#8b5cf6" },
-  cause_effect: { bg: "bg-rose-50", text: "text-rose-700", border: "border-rose-200", accent: "#f43f5e" },
-  problem_solution: { bg: "bg-amber-50", text: "text-amber-700", border: "border-amber-200", accent: "#d97706" },
-};
-
 const SYN_COLORS = [
   "bg-orange-50 text-orange-700",
   "bg-red-50 text-red-700",
@@ -139,8 +92,8 @@ const ArrowIcon = () => (
 //  TOPIC ROW
 // ─────────────────────────────────────────────
 
-function TopicRow({ item, part }) {
-  const tc = TYPE_CFG[item.type] ?? DEFAULT_CFG;
+function TopicRow({ item, part, typeInfo }) {
+  const tc = colorFor(typeInfo?.color);
 
   return (
     <Link
@@ -164,7 +117,7 @@ function TopicRow({ item, part }) {
             <span
               className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md border ${tc.bg} ${tc.text} ${tc.border}`}
             >
-              {TYPE_LABEL[item.type] ?? item.type}
+              {typeInfo?.label ?? item.type}
             </span>
           </div>
           <p className="text-[13px] text-slate-500 leading-relaxed line-clamp-1">
@@ -344,6 +297,20 @@ function WritingContent() {
   const page = Math.max(parseInt(searchParams.get("page"), 10) || 1, 1);
   const q = searchParams.get("q") || "";
 
+  const [typeLists, setTypeLists] = useState(FALLBACK_TYPES);
+  useEffect(() => {
+    let cancelled = false;
+    writingTypes(part)
+      .then((res) => {
+        const list = res?.data?.data;
+        if (!cancelled && Array.isArray(list) && list.length) setTypeLists((t) => ({ ...t, [part]: list }));
+      })
+      .catch(() => {}); // keep the built-in list
+    return () => {
+      cancelled = true;
+    };
+  }, [part]);
+
   const [searchInput, setSearchInput] = useState(q);
   const lastPushedQ = useRef(q);
 
@@ -481,7 +448,9 @@ function WritingContent() {
       );
   };
 
-  const types = PART_TYPES[part];
+  // The type chips come from the backend (admin → Writing Tasks → Types).
+  const types = typeLists[part];
+  const typeMap = useMemo(() => Object.fromEntries(types.map((t) => [t.value, t])), [types]);
   const hasFilters = type !== "all" || q !== "";
 
   // Called as a function (not <SearchBox />) so the input never remounts while typing
@@ -575,7 +544,7 @@ function WritingContent() {
               </button>
 
               {types.map((t) => {
-                const tc = TYPE_CFG[t.value] ?? DEFAULT_CFG;
+                const tc = colorFor(t.color);
                 const active = type === t.value;
                 return (
                   <button
@@ -697,7 +666,7 @@ function WritingContent() {
               <>
                 <div className="space-y-2.5">
                   {state.items.map((item) => (
-                    <TopicRow key={item._id} item={item} part={part} />
+                    <TopicRow key={item._id} item={item} part={part} typeInfo={typeMap[item.type]} />
                   ))}
                 </div>
                 <Pagination

@@ -4,6 +4,8 @@ const series = require("../controllers/series.controller");
 const attempt = require("../controllers/attempt.controller");
 const article = require("../controllers/article.controller");
 const writing = require("../controllers/writing.controller");
+const readingPractice = require("../controllers/readingPractice.controller");
+const writingAdmin = require("../controllers/writingAdmin.controller");
 const { protect } = require("../middleware/auth.middleware");
 const {
   requireApproved,
@@ -19,6 +21,7 @@ router.use(protect, requireApproved);
 const fullTest = requireAccess("full-test");
 const articleAccess = requireAccess("article");
 const writingAccess = requireAccess("writing");
+const readingAccess = requireAccess("reading");
 
 // Fixed paths first. The "/:type" routes at the bottom match any single
 // word, so they must come last or they would swallow these.
@@ -47,6 +50,12 @@ router.get("/totalAttempt/:userId", attempt.getTotalAttempt);
 // router.get("/:type", fullTest, test.getTestsByType);
 // router.get("/:type/:id", fullTest, test.getTestById);
 
+// Reading practice sets made in the admin panel
+router.get("/reading-practice", readingAccess, readingPractice.listPublished);
+router.get("/reading-practice/:id", readingAccess, readingPractice.getPublished);
+
+// "/writing/types" must be declared before "/writing/:part", which would match it.
+router.get("/writing/types", writingAdmin.getWritingTypes);
 router.get("/writing/:part", writing.getWritingTests);
 router.get(
   "/writing/:part/:testNumber",

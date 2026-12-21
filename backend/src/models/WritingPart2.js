@@ -7,16 +7,13 @@ const WritingPart2Schema = new mongoose.Schema(
     priority: { type: String, enum: ["main", "extra"], default: "main" },
     status: { type: String, enum: ["draft", "published"], default: "draft" },
     isDemo: { type: Boolean, default: false },
+    // Slug of a WritingType (managed by the admin), e.g. "both_view".
     type: {
       type: String,
       required: true,
-      enum: [
-        "advantages_disadvantages",
-        "problem_solution",
-        "cause_effect",
-        "both_view",
-        "agree_disagree",
-      ],
+      trim: true,
+      lowercase: true,
+      index: true,
       default: "advantages_disadvantages",
     },
     topic: {
@@ -29,6 +26,12 @@ const WritingPart2Schema = new mongoose.Schema(
     subtitleFull: String,
     minWords: { type: Number, default: 250 },
     prompt: { type: String, required: true },
+
+    // Idea bank shown to the student: one entry per body paragraph.
+    ideas: {
+      body1: { type: mongoose.Schema.Types.Mixed, default: null },
+      body2: { type: mongoose.Schema.Types.Mixed, default: null },
+    },
   },
   { timestamps: true },
 );

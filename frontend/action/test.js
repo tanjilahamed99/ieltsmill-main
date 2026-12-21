@@ -26,3 +26,8 @@ export const writingById = ({ part, testNumber }) => {
 export const getMyWritingAttempts = () => {
   return API.get("/test/attempts?testType=writing&limit=100&detail=1");
 };
+
+// Essay / chart types for the filter chips (managed in the admin panel).
+export const writingTypes = (part = 2) => {
+  return API.get(`/test/writing/types?part=${part}`);
+};

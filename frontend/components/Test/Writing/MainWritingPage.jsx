@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { Fragment, useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useTestStore } from "@/features/Useteststore";
 import { recordAttempt } from "@/lib/recordAttempt";
@@ -40,7 +40,12 @@ function countWords(text) {
 //  IDEA BANK UI COMPONENT
 // ─────────────────────────────────────────────
 function IdeaBankPanel({ ideas }) {
-  if (!ideas) return null;
+  // `ideas` is a list of columns: [{ label, ts, ex, dev, example, con }]
+  if (!ideas || !ideas.length) return null;
+  const tones = [
+    { title: "text-emerald-700", marker: "marker:text-emerald-400" },
+    { title: "text-rose-700", marker: "marker:text-rose-400" },
+  ];
 
   return (
     <div className="mt-6 rounded-xl border border-indigo-100 bg-indigo-50/50 p-4">
@@ -51,31 +56,24 @@ function IdeaBankPanel({ ideas }) {
         Idea Bank Suggestion
       </h3>
       <div className="space-y-4 text-sm font-sans">
-        {/* Positive / Advantage */}
-        <div>
-          <h4 className="font-bold text-emerald-700 mb-1">Positive / Advantage</h4>
-          <ul className="space-y-1 text-gray-700 list-disc pl-4 marker:text-emerald-400">
-            <li><strong className="text-gray-900">TS:</strong> {ideas.pos.ts}</li>
-            <li><strong className="text-gray-900">EX:</strong> {ideas.pos.ex}</li>
-            <li><strong className="text-gray-900">DEV:</strong> {ideas.pos.dev}</li>
-            <li><strong className="text-gray-900">EX:</strong> {ideas.pos.example}</li>
-            <li><strong className="text-gray-900">CON:</strong> {ideas.pos.con}</li>
-          </ul>
-        </div>
-        
-        <div className="h-px w-full bg-indigo-100" />
-
-        {/* Negative / Disadvantage */}
-        <div>
-          <h4 className="font-bold text-rose-700 mb-1">Negative / Disadvantage</h4>
-          <ul className="space-y-1 text-gray-700 list-disc pl-4 marker:text-rose-400">
-            <li><strong className="text-gray-900">TS:</strong> {ideas.neg.ts}</li>
-            <li><strong className="text-gray-900">EX:</strong> {ideas.neg.ex}</li>
-            <li><strong className="text-gray-900">DEV:</strong> {ideas.neg.dev}</li>
-            <li><strong className="text-gray-900">EX:</strong> {ideas.neg.example}</li>
-            <li><strong className="text-gray-900">CON:</strong> {ideas.neg.con}</li>
-          </ul>
-        </div>
+        {ideas.map((col, i) => {
+          const tone = tones[i % tones.length];
+          return (
+            <Fragment key={i}>
+              {i > 0 && <div className="h-px w-full bg-indigo-100" />}
+              <div>
+                <h4 className={`font-bold mb-1 ${tone.title}`}>{col.label}</h4>
+                <ul className={`space-y-1 text-gray-700 list-disc pl-4 ${tone.marker}`}>
+                  {col.ts && <li><strong className="text-gray-900">TS:</strong> {col.ts}</li>}
+                  {col.ex && <li><strong className="text-gray-900">EX:</strong> {col.ex}</li>}
+                  {col.dev && <li><strong className="text-gray-900">DEV:</strong> {col.dev}</li>}
+                  {col.example && <li><strong className="text-gray-900">EX:</strong> {col.example}</li>}
+                  {col.con && <li><strong className="text-gray-900">CON:</strong> {col.con}</li>}
+                </ul>
+              </div>
+            </Fragment>
+          );
+        })}
       </div>
     </div>
   );

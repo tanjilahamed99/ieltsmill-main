@@ -1,13 +1,16 @@
 "use client";
-import { useMemo, useState, useCallback, useRef } from "react";
+import { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, ChevronRight, StickyNote } from "lucide-react";
+import { ArrowLeft, ChevronRight, StickyNote, Loader2 } from "lucide-react";
 import { READING_TYPES } from "@/data/readingTopics";
 import { getPracticeSets } from "@/data/readingPracticeSets";
+import { readingPracticeList, readingPracticeGet } from "@/action/student";
 import { recordAttempt } from "@/lib/recordAttempt";
 import { checkAnswer } from "@/lib/readingPassage";
+import { convertStaticSet, normaliseDbSet, groupByBook, parseSetTitle } from "@/lib/readingPractice";
 import PracticePassage, { PASSAGE_CSS } from "@/components/Test/Reading/PracticePassage";
+import PracticeSetPlayer from "@/components/Test/Reading/PracticeSetPlayer";
 import {
   QuestionBlock,
   HighlightRoot,
@@ -17,8 +20,9 @@ import {
   useHighlightsAndNotes,
 } from "@/components/Test/Reading/ReadingAllComponents";
 
-/* One practice session. Keyed by set.id in the parent, so switching set resets everything. */
-function PracticeSession({ set, typeLabel, onExit }) {
+/* Old split-screen practice. Only used for built-in sets whose question type the
+   new passage → question → explanation layout does not cover yet (headings, matching, tables...). */
+function LegacySession({ set, typeLabel, onExit }) {
   const [vals, setVals] = useState({});
   const [checked, setChecked] = useState(false);
   const [tab, setTab] = useState("passage");
@@ -28,18 +32,14 @@ function PracticeSession({ set, typeLabel, onExit }) {
 
   const total = useMemo(() => Object.keys(set.answers).length, [set]);
   const score = useMemo(
-    () =>
-      Object.keys(set.answers).filter((n) => checkAnswer(vals[n], set.answers[n])).length,
+    () => Object.keys(set.answers).filter((n) => checkAnswer(vals[n], set.answers[n])).length,
     [set, vals],
   );
 
   const startedAt = useRef(Date.now());
   const check = () => {
-    // Review mode adds chips / Explain text inside the question area,
-    // so question highlights (stored as text offsets) would point to the wrong text.
     hl.clearZone("practice-questions");
     setChecked(true);
-    // Save to the backend (idempotent per set: re-checking updates, never duplicates).
     recordAttempt({
       kind: "reading_type",
       clientId: `reading_type:${set.id}:${Math.floor(startedAt.current / 1000)}`,
@@ -60,7 +60,6 @@ function PracticeSession({ set, typeLabel, onExit }) {
 
   return (
     <div className="fixed inset-0 z-[9999] bg-white flex flex-col">
-      {/* top bar */}
       <div className="flex items-center gap-2 border-b border-gray-200 px-3 h-[38px] shrink-0">
         <button
           onClick={onExit}
@@ -92,7 +91,6 @@ function PracticeSession({ set, typeLabel, onExit }) {
         </div>
       )}
 
-      {/* mobile tabs */}
       <div className="sm:hidden flex border-b border-gray-200 shrink-0">
         {["passage", "questions"].map((t) => (
           <button
@@ -106,28 +104,14 @@ function PracticeSession({ set, typeLabel, onExit }) {
 
       <div className="flex flex-1 overflow-hidden">
         <div className={`${tab === "passage" ? "block" : "hidden"} sm:block w-full sm:w-1/2 overflow-y-auto border-r border-gray-200 bg-white`}>
-          <HighlightRoot
-            zoneId="practice-passage"
-            highlightKey="practice-passage"
-            highlights={hl.highlights}
-            onSelect={hl.handleSelect}>
-            <PracticePassage
-              passage={set.passage}
-              answers={set.answers}
-              vals={vals}
-              mode={set.passageMode}
-              isReviewMode={checked}
-            />
+          <HighlightRoot zoneId="practice-passage" highlightKey="practice-passage" highlights={hl.highlights} onSelect={hl.handleSelect}>
+            <PracticePassage passage={set.passage} answers={set.answers} vals={vals} mode={set.passageMode} isReviewMode={checked} />
           </HighlightRoot>
         </div>
 
         <div className={`${tab === "questions" ? "block" : "hidden"} sm:block w-full sm:w-1/2 overflow-y-auto bg-gray-50`}>
           <div className="p-3 sm:p-4 pb-20 max-w-2xl">
-            <HighlightRoot
-              zoneId="practice-questions"
-              highlightKey="practice-questions"
-              highlights={hl.highlights}
-              onSelect={hl.handleSelect}>
+            <HighlightRoot zoneId="practice-questions" highlightKey="practice-questions" highlights={hl.highlights} onSelect={hl.handleSelect}>
               {set.questions.map((block, i) => (
                 <QuestionBlock
                   key={i}
@@ -148,29 +132,13 @@ function PracticeSession({ set, typeLabel, onExit }) {
       </div>
 
       {hl.selection && !hl.showNoteModal && (
-        <SelectionPopup
-          selection={hl.selection}
-          isHighlighted={hl.isHighlighted}
-          onHighlight={hl.handleHighlight}
-          onClear={hl.handleClear}
-          onNote={hl.handleNoteOpen}
-          onDismiss={hl.dismiss}
-        />
+        <SelectionPopup selection={hl.selection} isHighlighted={hl.isHighlighted} onHighlight={hl.handleHighlight} onClear={hl.handleClear} onNote={hl.handleNoteOpen} onDismiss={hl.dismiss} />
       )}
       {hl.showNoteModal && (
-        <NoteModal
-          selection={hl.pendingNoteSelection}
-          existingNote=""
-          onSave={hl.handleNoteSave}
-          onClose={() => hl.setShowNoteModal(false)}
-        />
+        <NoteModal selection={hl.pendingNoteSelection} existingNote="" onSave={hl.handleNoteSave} onClose={() => hl.setShowNoteModal(false)} />
       )}
       {hl.showNotesPanel && (
-        <NotesPanel
-          notes={hl.notes}
-          onDelete={hl.handleNoteDelete}
-          onClose={() => hl.setShowNotesPanel(false)}
-        />
+        <NotesPanel notes={hl.notes} onDelete={hl.handleNoteDelete} onClose={() => hl.setShowNotesPanel(false)} />
       )}
 
       <style>{`
@@ -183,10 +151,80 @@ function PracticeSession({ set, typeLabel, onExit }) {
 
 export default function ReadingPracticePage() {
   const { type } = useParams();
-  const [selected, setSelected] = useState(null);
-
   const typeData = READING_TYPES.find((t) => t.id === type);
-  const sets = useMemo(() => getPracticeSets(type), [type]);
+
+  const [dbSets, setDbSets] = useState([]); // lite rows from the admin-made sets
+  const [loading, setLoading] = useState(true);
+  const [opening, setOpening] = useState(null); // id of the DB set being opened
+  const [openError, setOpenError] = useState("");
+  const [selected, setSelected] = useState(null); // { kind: "new" | "legacy", set }
+
+  // Built-in sets: the ones the new layout can show are converted, the rest stay as they were.
+  const builtIn = useMemo(
+    () =>
+      getPracticeSets(type).map((s) => {
+        const converted = convertStaticSet(s, type);
+        const info = parseSetTitle(s);
+        return converted
+          ? { key: s.id, kind: "new", set: converted, ...info, title: converted.title }
+          : { key: s.id, kind: "legacy", set: s, ...info, title: info.name || s.title };
+      }),
+    [type],
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    readingPracticeList(type)
+      .then((res) => !cancelled && setDbSets(res?.data?.data ?? []))
+      .catch(() => !cancelled && setDbSets([]))
+      .finally(() => !cancelled && setLoading(false));
+    return () => {
+      cancelled = true;
+    };
+  }, [type]);
+
+  const rows = useMemo(
+    () => [
+      ...dbSets.map((d) => ({
+        key: `db-${d._id}`,
+        kind: "db",
+        dbId: d._id,
+        book: d.book || "Other sets",
+        testNo: d.testNo,
+        passageNo: d.passageNo,
+        title: d.title,
+        count: d.questionCount,
+      })),
+      ...builtIn.map((b) => ({
+        key: b.key,
+        kind: b.kind,
+        set: b.set,
+        book: b.book,
+        testNo: b.testNo,
+        passageNo: b.passageNo,
+        title: b.title,
+        count: b.kind === "new" ? b.set.blocks.reduce((n, x) => n + x.questions.length, 0) : Object.keys(b.set.answers || {}).length,
+      })),
+    ],
+    [dbSets, builtIn],
+  );
+  const groups = useMemo(() => groupByBook(rows), [rows]);
+
+  const open = async (row) => {
+    setOpenError("");
+    if (row.kind === "legacy") return setSelected({ kind: "legacy", set: row.set });
+    if (row.kind === "new") return setSelected({ kind: "new", set: row.set });
+    setOpening(row.dbId);
+    try {
+      const res = await readingPracticeGet(row.dbId);
+      setSelected({ kind: "new", set: normaliseDbSet(res.data.data) });
+    } catch (err) {
+      setOpenError(err?.response?.data?.message || "Could not open this set. Please try again.");
+    } finally {
+      setOpening(null);
+    }
+  };
 
   if (!typeData) {
     return (
@@ -196,8 +234,11 @@ export default function ReadingPracticePage() {
     );
   }
 
-  if (selected) {
-    return <PracticeSession key={selected.id} set={selected} typeLabel={typeData.label} onExit={() => setSelected(null)} />;
+  if (selected?.kind === "new") {
+    return <PracticeSetPlayer key={selected.set.id} set={selected.set} typeLabel={typeData.label} onExit={() => setSelected(null)} />;
+  }
+  if (selected?.kind === "legacy") {
+    return <LegacySession key={selected.set.id} set={selected.set} typeLabel={typeData.label} onExit={() => setSelected(null)} />;
   }
 
   return (
@@ -209,24 +250,51 @@ export default function ReadingPracticePage() {
           </Link>
           <div>
             <h1 className="text-2xl font-bold text-slate-900">{typeData.label} Practice</h1>
-            <p className="text-sm text-slate-500">Select a set below to start practising.</p>
+            <p className="text-sm text-slate-500">Pick a set. You read a passage excerpt, answer its questions, then see the explanation.</p>
           </div>
         </div>
-        <div className="space-y-3">
-          {sets.map((set, idx) => (
-            <button
-              key={set.id}
-              onClick={() => setSelected(set)}
-              className="w-full flex items-center justify-between bg-white p-5 rounded-xl border border-slate-200 hover:border-blue-300 hover:shadow-sm transition-all group text-left">
-              <div className="flex items-center gap-4">
-                <div className="w-10 h-10 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center font-bold">{idx + 1}</div>
-                <h3 className="font-bold text-slate-900 group-hover:text-blue-600">{set.title}</h3>
-              </div>
-              <ChevronRight className="text-slate-300 group-hover:text-blue-500" />
-            </button>
-          ))}
-          {sets.length === 0 && <p className="text-slate-500">No sets available for this type.</p>}
-        </div>
+
+        {openError && <p className="rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm text-red-700">{openError}</p>}
+
+        {groups.map(({ book, sets }) => (
+          <section key={book} className="space-y-2.5">
+            <h2 className="flex items-center gap-2 text-[13px] font-bold uppercase tracking-wider text-slate-500">
+              {book}
+              <span className="rounded-md bg-slate-200/70 px-1.5 py-0.5 text-[10px] text-slate-500">{sets.length}</span>
+            </h2>
+            {sets.map((row) => (
+              <button
+                key={row.key}
+                onClick={() => open(row)}
+                disabled={opening === row.dbId}
+                className="w-full flex items-center justify-between bg-white p-4 sm:p-5 rounded-xl border border-slate-200 hover:border-blue-300 hover:shadow-sm transition-all group text-left disabled:opacity-60">
+                <div className="flex items-center gap-4 min-w-0">
+                  <div className="w-11 h-11 shrink-0 rounded-lg bg-blue-50 text-blue-600 flex flex-col items-center justify-center leading-none">
+                    <span className="text-[9px] font-bold uppercase text-blue-400">Test</span>
+                    <span className="font-bold text-[15px]">{row.testNo || "–"}</span>
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="font-bold text-slate-900 group-hover:text-blue-600 truncate">
+                      {row.passageNo ? `Passage ${row.passageNo}: ` : ""}
+                      {row.title}
+                    </h3>
+                    <p className="text-xs text-slate-400">{row.count} question{row.count === 1 ? "" : "s"}</p>
+                  </div>
+                </div>
+                {opening === row.dbId ? (
+                  <Loader2 className="animate-spin text-blue-500" size={18} />
+                ) : (
+                  <ChevronRight className="text-slate-300 group-hover:text-blue-500 shrink-0" />
+                )}
+              </button>
+            ))}
+          </section>
+        ))}
+
+        {loading && groups.length === 0 && (
+          <div className="flex justify-center py-10 text-slate-400"><Loader2 className="animate-spin" /></div>
+        )}
+        {!loading && groups.length === 0 && <p className="text-slate-500">No sets available for this type yet.</p>}
       </div>
     </div>
   );

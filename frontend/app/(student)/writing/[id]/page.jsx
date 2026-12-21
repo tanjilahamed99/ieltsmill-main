@@ -19,6 +19,7 @@ import {
 import { writingById, getMyWritingAttempts } from "@/action/test";
 import MainWritingPage from "@/components/Test/Writing/MainWritingPage";
 import { getIdeaBankByTopic } from "@/data/writingTopics";
+import { ideaColumns } from "@/lib/writingTypes";
 
 function countWords(text) {
   return text.trim() === "" ? 0 : text.trim().split(/\s+/).length;
@@ -51,6 +52,11 @@ function getChartProps(part) {
     } else if (c.kind === "line") props.WRITING_LINE = c;
   }
   return props;
+}
+
+// Idea columns for a Part 2 test: from the admin panel, else the built-in bank by topic.
+function ideasFor(test) {
+  return ideaColumns(test.ideas) ?? ideaColumns(getIdeaBankByTopic(test.topic));
 }
 
 export default function WritingTestPage() {
@@ -90,7 +96,8 @@ export default function WritingTestPage() {
           partNumber: slug.part,
           title: doc.title,
           type: doc.type,
-          topic: doc.topic, 
+          topic: doc.topic,
+          ideas: doc.ideas ?? null,
           parts: [doc],
         });
 
@@ -130,8 +137,8 @@ export default function WritingTestPage() {
     const singlePart = test.parts[0];
     const chartProps = getChartProps(singlePart);
     
-    // Look up ideas based on test.topic
-    const matchedIdeas = test.partNumber === 2 ? getIdeaBankByTopic(test.topic) : null;
+    // Ideas written in the admin panel win; older tests fall back to the built-in idea bank.
+    const matchedIdeas = test.partNumber === 2 ? ideasFor(test) : null;
 
     return (
       <div className="fixed inset-0 z-[9999] bg-white overflow-hidden flex flex-col">
@@ -333,7 +340,7 @@ export default function WritingTestPage() {
   // ────────────────────────────────────────────────────────────
   // FRESH TEST INTRO SCREEN
   // ────────────────────────────────────────────────────────────
-  const matchedIdeas = test.partNumber === 2 ? getIdeaBankByTopic(test.topic) : null;
+  const matchedIdeas = test.partNumber === 2 ? ideasFor(test) : null;
 
   return (
     <div className="min-h-screen bg-paper py-10 px-4">
@@ -356,27 +363,24 @@ export default function WritingTestPage() {
               <Lightbulb className="h-5 w-5 text-indigo-deep" />
               <h2 className="font-sans text-sm font-bold text-indigo-deep uppercase tracking-wide">Idea Bank & Structure</h2>
             </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4">
-                <h3 className="font-bold text-emerald-700 text-sm mb-3 border-b border-emerald-200 pb-2">Positive</h3>
-                <div className="space-y-2 text-[13px] text-ink-soft">
-                  <p><strong className="text-emerald-800">TS:</strong> {matchedIdeas.pos.ts}</p>
-                  <p><strong className="text-emerald-800">EX:</strong> {matchedIdeas.pos.ex}</p>
-                  <p><strong className="text-emerald-800">DEV:</strong> {matchedIdeas.pos.dev}</p>
-                  <p><strong className="text-emerald-800">EX:</strong> {matchedIdeas.pos.example}</p>
-                  <p className="border-t border-emerald-200 pt-2 mt-2"><strong className="text-emerald-800">CON:</strong> {matchedIdeas.pos.con}</p>
-                </div>
-              </div>
-              <div className="rounded-xl border border-rose-200 bg-rose-50/50 p-4">
-                <h3 className="font-bold text-rose-700 text-sm mb-3 border-b border-rose-200 pb-2">Negative</h3>
-                <div className="space-y-2 text-[13px] text-ink-soft">
-                  <p><strong className="text-rose-800">TS:</strong> {matchedIdeas.neg.ts}</p>
-                  <p><strong className="text-rose-800">EX:</strong> {matchedIdeas.neg.ex}</p>
-                  <p><strong className="text-rose-800">DEV:</strong> {matchedIdeas.neg.dev}</p>
-                  <p><strong className="text-rose-800">EX:</strong> {matchedIdeas.neg.example}</p>
-                  <p className="border-t border-rose-200 pt-2 mt-2"><strong className="text-rose-800">CON:</strong> {matchedIdeas.neg.con}</p>
-                </div>
-              </div>
+            <div className={`grid gap-4 ${matchedIdeas.length > 1 ? "sm:grid-cols-2" : ""}`}>
+              {matchedIdeas.map((col, i) => {
+                const tone = i === 0
+                  ? { box: "border-emerald-200 bg-emerald-50/50", title: "text-emerald-700 border-emerald-200", label: "text-emerald-800" }
+                  : { box: "border-rose-200 bg-rose-50/50", title: "text-rose-700 border-rose-200", label: "text-rose-800" };
+                return (
+                  <div key={i} className={`rounded-xl border p-4 ${tone.box}`}>
+                    <h3 className={`font-bold text-sm mb-3 border-b pb-2 ${tone.title}`}>{col.label}</h3>
+                    <div className="space-y-2 text-[13px] text-ink-soft">
+                      {col.ts && <p><strong className={tone.label}>TS:</strong> {col.ts}</p>}
+                      {col.ex && <p><strong className={tone.label}>EX:</strong> {col.ex}</p>}
+                      {col.dev && <p><strong className={tone.label}>DEV:</strong> {col.dev}</p>}
+                      {col.example && <p><strong className={tone.label}>EX:</strong> {col.example}</p>}
+                      {col.con && <p className="border-t pt-2 mt-2 border-black/10"><strong className={tone.label}>CON:</strong> {col.con}</p>}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
         )}
