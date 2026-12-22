@@ -8,9 +8,19 @@ import { getPracticeSets } from "@/data/readingPracticeSets";
 import { readingPracticeList, readingPracticeGet } from "@/action/student";
 import { recordAttempt } from "@/lib/recordAttempt";
 import { checkAnswer } from "@/lib/readingPassage";
-import { convertStaticSet, normaliseDbSet, groupByBook, parseSetTitle } from "@/lib/readingPractice";
-import PracticePassage, { PASSAGE_CSS } from "@/components/Test/Reading/PracticePassage";
+import {
+  convertStaticSet,
+  normaliseDbSet,
+  groupByBook,
+  parseSetTitle,
+} from "@/lib/readingPractice";
+import PracticePassage, {
+  PASSAGE_CSS,
+} from "@/components/Test/Reading/PracticePassage";
 import PracticeSetPlayer from "@/components/Test/Reading/PracticeSetPlayer";
+import TextSizeControl, {
+  useTextSize,
+} from "@/components/Test/Reading/TextSizeControl";
 import {
   QuestionBlock,
   HighlightRoot,
@@ -28,11 +38,18 @@ function LegacySession({ set, typeLabel, onExit }) {
   const [tab, setTab] = useState("passage");
 
   const hl = useHighlightsAndNotes();
-  const onChange = useCallback((n, v) => setVals((p) => ({ ...p, [n]: v })), []);
+  const size = useTextSize();
+  const onChange = useCallback(
+    (n, v) => setVals((p) => ({ ...p, [n]: v })),
+    [],
+  );
 
   const total = useMemo(() => Object.keys(set.answers).length, [set]);
   const score = useMemo(
-    () => Object.keys(set.answers).filter((n) => checkAnswer(vals[n], set.answers[n])).length,
+    () =>
+      Object.keys(set.answers).filter((n) =>
+        checkAnswer(vals[n], set.answers[n]),
+      ).length,
     [set, vals],
   );
 
@@ -69,17 +86,23 @@ function LegacySession({ set, typeLabel, onExit }) {
         <span className="font-bold text-sm text-slate-800 truncate">
           {typeLabel} — {set.title}
         </span>
+        <TextSizeControl size={size} className="ml-auto" />
         <button
           onClick={() => hl.setShowNotesPanel(true)}
-          className="ml-auto flex items-center gap-1 border border-gray-300 rounded px-2 py-0.5 text-[12px] text-gray-600 hover:bg-gray-50">
-          <StickyNote size={12} /> Notes{hl.notes.length ? ` (${hl.notes.length})` : ""}
+          className="flex items-center gap-1 border border-gray-300 rounded px-2 py-0.5 text-[12px] text-gray-600 hover:bg-gray-50">
+          <StickyNote size={12} /> Notes
+          {hl.notes.length ? ` (${hl.notes.length})` : ""}
         </button>
         {checked ? (
-          <button onClick={retry} className="bg-slate-700 text-white text-[12px] font-bold rounded px-3 py-1 hover:bg-slate-800">
+          <button
+            onClick={retry}
+            className="bg-slate-700 text-white text-[12px] font-bold rounded px-3 py-1 hover:bg-slate-800">
             Try again
           </button>
         ) : (
-          <button onClick={check} className="bg-blue-600 text-white text-[12px] font-bold rounded px-3 py-1 hover:bg-blue-700">
+          <button
+            onClick={check}
+            className="bg-blue-600 text-white text-[12px] font-bold rounded px-3 py-1 hover:bg-blue-700">
             Check answers
           </button>
         )}
@@ -87,7 +110,9 @@ function LegacySession({ set, typeLabel, onExit }) {
 
       {checked && (
         <div className="shrink-0 bg-sky-50 border-b border-sky-200 px-4 py-1.5 text-sm text-sky-900">
-          Score: <b>{score}</b> / {total}. The blue text in the passage is where each answer comes from. Press <b>Explain</b> under a question for the reason.
+          Score: <b>{score}</b> / {total}. The blue text in the passage is where
+          each answer comes from. Press <b>Explain</b> under a question for the
+          reason.
         </div>
       )}
 
@@ -103,20 +128,43 @@ function LegacySession({ set, typeLabel, onExit }) {
       </div>
 
       <div className="flex flex-1 overflow-hidden">
-        <div className={`${tab === "passage" ? "block" : "hidden"} sm:block w-full sm:w-1/2 overflow-y-auto border-r border-gray-200 bg-white`}>
-          <HighlightRoot zoneId="practice-passage" highlightKey="practice-passage" highlights={hl.highlights} onSelect={hl.handleSelect}>
-            <PracticePassage passage={set.passage} answers={set.answers} vals={vals} mode={set.passageMode} isReviewMode={checked} />
-          </HighlightRoot>
+        <div
+          className={`${tab === "passage" ? "block" : "hidden"} sm:block w-full sm:w-1/2 overflow-y-auto border-r border-gray-200 bg-white`}>
+          <div style={{ zoom: size.zoom }}>
+            <HighlightRoot
+              zoneId="practice-passage"
+              highlightKey="practice-passage"
+              highlights={hl.highlights}
+              onSelect={hl.handleSelect}>
+              <PracticePassage
+                passage={set.passage}
+                answers={set.answers}
+                vals={vals}
+                mode={set.passageMode}
+                isReviewMode={checked}
+              />
+            </HighlightRoot>
+          </div>
         </div>
 
-        <div className={`${tab === "questions" ? "block" : "hidden"} sm:block w-full sm:w-1/2 overflow-y-auto bg-gray-50`}>
-          <div className="p-3 sm:p-4 pb-20 max-w-2xl">
-            <HighlightRoot zoneId="practice-questions" highlightKey="practice-questions" highlights={hl.highlights} onSelect={hl.handleSelect}>
+        <div
+          className={`${tab === "questions" ? "block" : "hidden"} sm:block w-full sm:w-1/2 overflow-y-auto bg-gray-50`}>
+          <div
+            className="p-3 sm:p-4 pb-20 max-w-2xl"
+            style={{ zoom: size.zoom }}>
+            <HighlightRoot
+              zoneId="practice-questions"
+              highlightKey="practice-questions"
+              highlights={hl.highlights}
+              onSelect={hl.handleSelect}>
               {set.questions.map((block, i) => (
                 <QuestionBlock
                   key={i}
                   block={block}
-                  passage={{ ...set, headingsList: block.headingsList ?? set.headingsList }}
+                  passage={{
+                    ...set,
+                    headingsList: block.headingsList ?? set.headingsList,
+                  }}
                   vals={vals}
                   onChange={onChange}
                   submitted={checked}
@@ -132,13 +180,29 @@ function LegacySession({ set, typeLabel, onExit }) {
       </div>
 
       {hl.selection && !hl.showNoteModal && (
-        <SelectionPopup selection={hl.selection} isHighlighted={hl.isHighlighted} onHighlight={hl.handleHighlight} onClear={hl.handleClear} onNote={hl.handleNoteOpen} onDismiss={hl.dismiss} />
+        <SelectionPopup
+          selection={hl.selection}
+          isHighlighted={hl.isHighlighted}
+          onHighlight={hl.handleHighlight}
+          onClear={hl.handleClear}
+          onNote={hl.handleNoteOpen}
+          onDismiss={hl.dismiss}
+        />
       )}
       {hl.showNoteModal && (
-        <NoteModal selection={hl.pendingNoteSelection} existingNote="" onSave={hl.handleNoteSave} onClose={() => hl.setShowNoteModal(false)} />
+        <NoteModal
+          selection={hl.pendingNoteSelection}
+          existingNote=""
+          onSave={hl.handleNoteSave}
+          onClose={() => hl.setShowNoteModal(false)}
+        />
       )}
       {hl.showNotesPanel && (
-        <NotesPanel notes={hl.notes} onDelete={hl.handleNoteDelete} onClose={() => hl.setShowNotesPanel(false)} />
+        <NotesPanel
+          notes={hl.notes}
+          onDelete={hl.handleNoteDelete}
+          onClose={() => hl.setShowNotesPanel(false)}
+        />
       )}
 
       <style>{`
@@ -166,8 +230,20 @@ export default function ReadingPracticePage() {
         const converted = convertStaticSet(s, type);
         const info = parseSetTitle(s);
         return converted
-          ? { key: s.id, kind: "new", set: converted, ...info, title: converted.title }
-          : { key: s.id, kind: "legacy", set: s, ...info, title: info.name || s.title };
+          ? {
+              key: s.id,
+              kind: "new",
+              set: converted,
+              ...info,
+              title: converted.title,
+            }
+          : {
+              key: s.id,
+              kind: "legacy",
+              set: s,
+              ...info,
+              title: info.name || s.title,
+            };
       }),
     [type],
   );
@@ -204,7 +280,10 @@ export default function ReadingPracticePage() {
         testNo: b.testNo,
         passageNo: b.passageNo,
         title: b.title,
-        count: b.kind === "new" ? b.set.blocks.reduce((n, x) => n + x.questions.length, 0) : Object.keys(b.set.answers || {}).length,
+        count:
+          b.kind === "new"
+            ? b.set.blocks.reduce((n, x) => n + x.questions.length, 0)
+            : Object.keys(b.set.answers || {}).length,
       })),
     ],
     [dbSets, builtIn],
@@ -213,14 +292,18 @@ export default function ReadingPracticePage() {
 
   const open = async (row) => {
     setOpenError("");
-    if (row.kind === "legacy") return setSelected({ kind: "legacy", set: row.set });
+    if (row.kind === "legacy")
+      return setSelected({ kind: "legacy", set: row.set });
     if (row.kind === "new") return setSelected({ kind: "new", set: row.set });
     setOpening(row.dbId);
     try {
       const res = await readingPracticeGet(row.dbId);
       setSelected({ kind: "new", set: normaliseDbSet(res.data.data) });
     } catch (err) {
-      setOpenError(err?.response?.data?.message || "Could not open this set. Please try again.");
+      setOpenError(
+        err?.response?.data?.message ||
+          "Could not open this set. Please try again.",
+      );
     } finally {
       setOpening(null);
     }
@@ -235,66 +318,107 @@ export default function ReadingPracticePage() {
   }
 
   if (selected?.kind === "new") {
-    return <PracticeSetPlayer key={selected.set.id} set={selected.set} typeLabel={typeData.label} onExit={() => setSelected(null)} />;
+    return (
+      <PracticeSetPlayer
+        key={selected.set.id}
+        set={selected.set}
+        typeLabel={typeData.label}
+        onExit={() => setSelected(null)}
+      />
+    );
   }
   if (selected?.kind === "legacy") {
-    return <LegacySession key={selected.set.id} set={selected.set} typeLabel={typeData.label} onExit={() => setSelected(null)} />;
+    return (
+      <LegacySession
+        key={selected.set.id}
+        set={selected.set}
+        typeLabel={typeData.label}
+        onExit={() => setSelected(null)}
+      />
+    );
   }
 
   return (
     <div className="min-h-screen bg-slate-50 py-10 px-4">
-      <div className="max-w-3xl mx-auto space-y-6">
+      <div className="max-w-6xl mx-auto space-y-6">
         <div className="flex items-center gap-3 mb-8">
-          <Link href="/reading" className="p-2 bg-white rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600">
+          <Link
+            href="/reading"
+            className="p-2 bg-white rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600">
             <ArrowLeft size={18} />
           </Link>
           <div>
-            <h1 className="text-2xl font-bold text-slate-900">{typeData.label} Practice</h1>
-            <p className="text-sm text-slate-500">Pick a set. You read a passage excerpt, answer its questions, then see the explanation.</p>
+            <h1 className="text-2xl font-bold text-slate-900">
+              {typeData.label} Practice
+            </h1>
+            <p className="text-sm text-slate-500">
+              Pick a set. You read a passage excerpt, answer its questions, then
+              see the explanation.
+            </p>
           </div>
         </div>
 
-        {openError && <p className="rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm text-red-700">{openError}</p>}
+        {openError && (
+          <p className="rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm text-red-700">
+            {openError}
+          </p>
+        )}
 
-        {groups.map(({ book, sets }) => (
-          <section key={book} className="space-y-2.5">
-            <h2 className="flex items-center gap-2 text-[13px] font-bold uppercase tracking-wider text-slate-500">
-              {book}
-              <span className="rounded-md bg-slate-200/70 px-1.5 py-0.5 text-[10px] text-slate-500">{sets.length}</span>
-            </h2>
-            {sets.map((row) => (
-              <button
-                key={row.key}
-                onClick={() => open(row)}
-                disabled={opening === row.dbId}
-                className="w-full flex items-center justify-between bg-white p-4 sm:p-5 rounded-xl border border-slate-200 hover:border-blue-300 hover:shadow-sm transition-all group text-left disabled:opacity-60">
-                <div className="flex items-center gap-4 min-w-0">
-                  <div className="w-11 h-11 shrink-0 rounded-lg bg-blue-50 text-blue-600 flex flex-col items-center justify-center leading-none">
-                    <span className="text-[9px] font-bold uppercase text-blue-400">Test</span>
-                    <span className="font-bold text-[15px]">{row.testNo || "–"}</span>
+        <div className="columns-1 gap-5 md:columns-2 xl:columns-2">
+          {groups.map(({ book, sets }) => (
+            <section
+              key={book}
+              className="mb-5 break-inside-avoid space-y-2.5 rounded-2xl border border-slate-200 bg-white/60 p-3">
+              <h2 className="flex items-center gap-2 text-[13px] font-bold uppercase tracking-wider text-slate-500">
+                {book}
+                <span className="rounded-md bg-slate-200/70 px-1.5 py-0.5 text-[10px] text-slate-500">
+                  {sets.length}
+                </span>
+              </h2>
+              {sets.map((row) => (
+                <button
+                  key={row.key}
+                  onClick={() => open(row)}
+                  disabled={opening === row.dbId}
+                  className="w-full flex items-center justify-between gap-2 bg-white p-3 rounded-xl border border-slate-200 hover:border-blue-300 hover:shadow-sm transition-all group text-left disabled:opacity-60">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-11 h-11 shrink-0 rounded-lg bg-blue-50 text-blue-600 flex flex-col items-center justify-center leading-none">
+                      <span className="text-[9px] font-bold uppercase text-blue-400">
+                        Test
+                      </span>
+                      <span className="font-bold text-[15px]">
+                        {row.testNo || "–"}
+                      </span>
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="font-bold text-[14px] leading-snug text-slate-900 group-hover:text-blue-600 line-clamp-2">
+                        {row.passageNo ? `Passage ${row.passageNo}: ` : ""}
+                        {row.title}
+                      </h3>
+                      <p className="text-xs text-slate-400">
+                        {row.count} question{row.count === 1 ? "" : "s"}
+                      </p>
+                    </div>
                   </div>
-                  <div className="min-w-0">
-                    <h3 className="font-bold text-slate-900 group-hover:text-blue-600 truncate">
-                      {row.passageNo ? `Passage ${row.passageNo}: ` : ""}
-                      {row.title}
-                    </h3>
-                    <p className="text-xs text-slate-400">{row.count} question{row.count === 1 ? "" : "s"}</p>
-                  </div>
-                </div>
-                {opening === row.dbId ? (
-                  <Loader2 className="animate-spin text-blue-500" size={18} />
-                ) : (
-                  <ChevronRight className="text-slate-300 group-hover:text-blue-500 shrink-0" />
-                )}
-              </button>
-            ))}
-          </section>
-        ))}
+                  {opening === row.dbId ? (
+                    <Loader2 className="animate-spin text-blue-500" size={18} />
+                  ) : (
+                    <ChevronRight className="text-slate-300 group-hover:text-blue-500 shrink-0" />
+                  )}
+                </button>
+              ))}
+            </section>
+          ))}
+        </div>
 
         {loading && groups.length === 0 && (
-          <div className="flex justify-center py-10 text-slate-400"><Loader2 className="animate-spin" /></div>
+          <div className="flex justify-center py-10 text-slate-400">
+            <Loader2 className="animate-spin" />
+          </div>
         )}
-        {!loading && groups.length === 0 && <p className="text-slate-500">No sets available for this type yet.</p>}
+        {!loading && groups.length === 0 && (
+          <p className="text-slate-500">No sets available for this type yet.</p>
+        )}
       </div>
     </div>
   );

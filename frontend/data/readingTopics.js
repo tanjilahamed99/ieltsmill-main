@@ -1,8 +1,17 @@
 export const READING_TYPES = [
   {
+    id: "summary_completion",
+    label: "Summary Completion",
+    category: "Gap fill",
+    description: "Complete a summary by filling in missing words.",
+    component: "SummaryCompletionBlock",
+    icon: "AlignLeft",
+  },
+
+  {
     id: "tfng",
     label: "True / False / Not Given",
-    category: "判断 & Verification",
+    category: "Verification",
     description:
       "Determine whether statements agree with, contradict, or are not mentioned in the passage.",
     component: "TFNGBlock",
@@ -11,7 +20,7 @@ export const READING_TYPES = [
   {
     id: "ynng",
     label: "Yes / No / Not Given",
-    category: "判断 & Verification",
+    category: "Verification",
     description:
       "Determine whether statements agree with, contradict, or are not mentioned in the writer's views or claims.",
     component: "YNNGBlock",
@@ -64,23 +73,15 @@ export const READING_TYPES = [
   {
     id: "sentence_completion",
     label: "Sentence Completion",
-    category: "Completion",
+    category: "Gap fill",
     description: "Complete sentences using words taken from the passage.",
     component: "SentenceCompletionBlock",
     icon: "PenTool",
   },
   {
-    id: "summary_completion",
-    label: "Summary Completion",
-    category: "Completion",
-    description: "Complete a summary by filling in missing words.",
-    component: "SummaryCompletionBlock",
-    icon: "AlignLeft",
-  },
-  {
     id: "note_completion",
     label: "Note Completion",
-    category: "Completion",
+    category: "Gap fill",
     description:
       "Complete notes containing missing information from the passage.",
     component: "NoteCompletionBlock",
@@ -89,7 +90,7 @@ export const READING_TYPES = [
   {
     id: "table_completion",
     label: "Table Completion",
-    category: "Completion",
+    category: "Gap fill",
     description: "Complete missing information in a table.",
     component: "TableCompletionBlock",
     icon: "Table",
@@ -97,7 +98,7 @@ export const READING_TYPES = [
   {
     id: "flowchart_completion",
     label: "Flow-chart Completion",
-    category: "Completion",
+    category: "Gap fill",
     description: "Complete a flow chart showing a process or sequence.",
     component: "FlowchartCompletionBlock",
     icon: "GitBranch",
@@ -105,7 +106,7 @@ export const READING_TYPES = [
   {
     id: "diagram",
     label: "Diagram Label Completion",
-    category: "Completion",
+    category: "Gap fill",
     description: "Label parts of a diagram using words from the passage.",
     component: "DiagramCompletionBlock",
     icon: "Image",
@@ -113,7 +114,7 @@ export const READING_TYPES = [
   {
     id: "short_answer",
     label: "Short Answer Questions",
-    category: "Completion",
+    category: "Gap fill",
     description:
       "Answer questions using a limited number of words from the passage.",
     component: "ShortAnswerBlock",

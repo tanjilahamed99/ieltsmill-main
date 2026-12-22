@@ -6,6 +6,7 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { ArrowLeft, CheckCircle2, XCircle, StickyNote, RotateCcw, Lightbulb } from "lucide-react";
 import { recordAttempt } from "@/lib/recordAttempt";
+import TextSizeControl, { useTextSize } from "@/components/Test/Reading/TextSizeControl";
 import { findQuote, mergeRanges } from "@/lib/readingPassage";
 import { isCorrect, answerLabel, verdictLine } from "@/lib/readingPractice";
 import { PASSAGE_CSS } from "@/components/Test/Reading/PracticePassage";
@@ -224,6 +225,7 @@ export default function PracticeSetPlayer({ set, typeLabel, onExit, preview = fa
   const hl = useHighlightsAndNotes();
   const startedAt = useRef(Date.now());
   const scroller = useRef(null);
+  const size = useTextSize();
 
   const onChange = useCallback((n, v) => setVals((p) => ({ ...p, [n]: v })), []);
 
@@ -277,9 +279,10 @@ export default function PracticeSetPlayer({ set, typeLabel, onExit, preview = fa
         <span className="hidden text-xs text-slate-400 sm:inline">
           {checked ? `Score ${score}/${total}` : `${answered}/${total} answered`}
         </span>
+        <TextSizeControl size={size} className="ml-auto" />
         <button
           onClick={() => hl.setShowNotesPanel(true)}
-          className="ml-auto flex items-center gap-1 rounded-md border border-slate-300 px-2 py-1 text-[12px] text-slate-600 hover:bg-slate-50">
+          className="flex items-center gap-1 rounded-md border border-slate-300 px-2 py-1 text-[12px] text-slate-600 hover:bg-slate-50">
           <StickyNote size={12} /> Notes{hl.notes.length ? ` (${hl.notes.length})` : ""}
         </button>
         {checked ? (
@@ -294,7 +297,7 @@ export default function PracticeSetPlayer({ set, typeLabel, onExit, preview = fa
       </div>
 
       <div ref={scroller} className="flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-3xl space-y-6 px-4 py-6 pb-24">
+        <div className="mx-auto max-w-3xl space-y-6 px-4 py-6 pb-24" style={{ zoom: size.zoom }}>
           <div>
             {heading && <p className="text-[12px] font-bold uppercase tracking-wider text-slate-400">{heading}</p>}
             <h1 className="mt-1 text-2xl font-bold text-slate-900">{set.title}</h1>

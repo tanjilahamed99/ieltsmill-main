@@ -13,53 +13,382 @@ import { writingList, writingTypes } from "@/action/test";
 import { FALLBACK_TYPES, colorFor } from "@/lib/writingTypes";
 
 const synonyms = [
-  { no: 1, word: "Important", s1: "crucial", s2: "vital", s3: "essential", s4: "significant" },
-  { no: 2, word: "Increase", s1: "rise", s2: "grow", s3: "escalate", s4: "surge" },
-  { no: 3, word: "Decrease", s1: "decline", s2: "reduce", s3: "drop", s4: "diminish" },
-  { no: 4, word: "Problem", s1: "issue", s2: "challenge", s3: "concern", s4: "drawback" },
-  { no: 5, word: "Solution", s1: "remedy", s2: "measure", s3: "mitigate", s4: "approach" },
-  { no: 6, word: "Advantage", s1: "benefit", s2: "merit", s3: "strength", s4: "positive aspect" },
-  { no: 7, word: "Disadvantage", s1: "drawback", s2: "downside", s3: "limitation", s4: "negative aspect" },
-  { no: 8, word: "Cause", s1: "reason", s2: "factor", s3: "source", s4: "trigger" },
-  { no: 9, word: "Effect", s1: "impact", s2: "consequence", s3: "outcome", s4: "result" },
-  { no: 10, word: "Society", s1: "community", s2: "population", s3: "public", s4: "general public" },
-  { no: 11, word: "People", s1: "individuals", s2: "citizens", s3: "residents", s4: "members of society" },
-  { no: 12, word: "Government", s1: "authorities", s2: "the state", s3: "policymakers", s4: "public sector" },
-  { no: 13, word: "Help", s1: "assist", s2: "support", s3: "aid", s4: "facilitate" },
-  { no: 14, word: "Develop", s1: "improve", s2: "enhance", s3: "advance", s4: "expand" },
-  { no: 15, word: "Think", s1: "believe", s2: "argue", s3: "claim", s4: "maintain" },
-  { no: 16, word: "Improve", s1: "enhance", s2: "boost", s3: "upgrade", s4: "strengthen" },
-  { no: 17, word: "Reduce", s1: "minimize", s2: "lower", s3: "limit", s4: "cut down" },
-  { no: 18, word: "Important role", s1: "key role", s2: "vital role", s3: "major role", s4: "significant role" },
-  { no: 19, word: "Use", s1: "utilize", s2: "employ", s3: "apply", s4: "make use of" },
-  { no: 20, word: "Need", s1: "require", s2: "demand", s3: "necessity", s4: "call for" },
-  { no: 21, word: "Get", s1: "obtain", s2: "acquire", s3: "gain", s4: "receive" },
-  { no: 22, word: "Change", s1: "alter", s2: "modify", s3: "transform", s4: "shift" },
-  { no: 23, word: "Support (noun)", s1: "assistance", s2: "backing", s3: "aid", s4: "encouragement" },
-  { no: 24, word: "Dangerous", s1: "harmful", s2: "risky", s3: "hazardous", s4: "unsafe" },
-  { no: 25, word: "Safe", s1: "secure", s2: "harmless", s3: "protected", s4: "risk-free" },
-  { no: 26, word: "Big", s1: "large", s2: "major", s3: "significant", s4: "considerable" },
-  { no: 27, word: "Small", s1: "minor", s2: "limited", s3: "slight", s4: "minimal" },
-  { no: 28, word: "Many", s1: "numerous", s2: "several", s3: "a large number of", s4: "plenty of" },
-  { no: 29, word: "Few", s1: "limited", s2: "a small number of", s3: "scarce", s4: "minimal" },
-  { no: 30, word: "Important Issue", s1: "major issue", s2: "serious problem", s3: "key concern", s4: "pressing issue" },
-  { no: 31, word: "Solve", s1: "address", s2: "tackle", s3: "resolve", s4: "deal with" },
-  { no: 32, word: "Encourage", s1: "promote", s2: "motivate", s3: "foster", s4: "support" },
-  { no: 33, word: "Prevent", s1: "avoid", s2: "stop", s3: "restrict", s4: "hinder" },
-  { no: 34, word: "Allow", s1: "permit", s2: "enable", s3: "let", s4: "give opportunity to" },
-  { no: 35, word: "Improve", s1: "enhance living", s2: "raise quality of life", s3: "better lifestyle", s4: "improve wellbeing" },
-  { no: 36, word: "Result in", s1: "lead to", s2: "cause", s3: "bring about", s4: "give rise to" },
-  { no: 39, word: "Nowadays", s1: "these days", s2: "currently", s3: "at present", s4: "in modern times" },
-  { no: 40, word: "In my opinion", s1: "I believe", s2: "I think", s3: "from my perspective", s4: "in my view" },
-  { no: 41, word: "Important factor", s1: "key factor", s2: "major factor", s3: "significant factor", s4: "crucial element" },
-  { no: 42, word: "Bad", s1: "negative", s2: "harmful", s3: "damaging", s4: "undesirable" },
-  { no: 43, word: "Good", s1: "positive", s2: "beneficial", s3: "advantageous", s4: "favorable" },
-  { no: 44, word: "Job", s1: "occupation", s2: "profession", s3: "career", s4: "employment" },
-  { no: 45, word: "Study", s1: "education", s2: "learning", s3: "academic study", s4: "schooling" },
-  { no: 47, word: "Environment", s1: "natural world", s2: "ecosystem", s3: "surroundings", s4: "environment" },
-  { no: 48, word: "Health", s1: "wellbeing", s2: "physical health", s3: "mental health", s4: "fitness" },
-  { no: 49, word: "Responsibility", s1: "duty", s2: "obligation", s3: "accountability", s4: "role" },
-  { no: 50, word: "Future", s1: "coming years", s2: "long term", s3: "upcoming period", s4: "Long run" },
+  {
+    no: 1,
+    word: "Important",
+    s1: "crucial",
+    s2: "vital",
+    s3: "essential",
+    s4: "significant",
+  },
+  {
+    no: 2,
+    word: "Increase",
+    s1: "rise",
+    s2: "grow",
+    s3: "escalate",
+    s4: "surge",
+  },
+  {
+    no: 3,
+    word: "Decrease",
+    s1: "decline",
+    s2: "reduce",
+    s3: "drop",
+    s4: "diminish",
+  },
+  {
+    no: 4,
+    word: "Problem",
+    s1: "issue",
+    s2: "challenge",
+    s3: "concern",
+    s4: "drawback",
+  },
+  {
+    no: 5,
+    word: "Solution",
+    s1: "remedy",
+    s2: "measure",
+    s3: "mitigate",
+    s4: "approach",
+  },
+  {
+    no: 6,
+    word: "Advantage",
+    s1: "benefit",
+    s2: "merit",
+    s3: "strength",
+    s4: "positive aspect",
+  },
+  {
+    no: 7,
+    word: "Disadvantage",
+    s1: "drawback",
+    s2: "downside",
+    s3: "limitation",
+    s4: "negative aspect",
+  },
+  {
+    no: 8,
+    word: "Cause",
+    s1: "reason",
+    s2: "factor",
+    s3: "source",
+    s4: "trigger",
+  },
+  {
+    no: 9,
+    word: "Effect",
+    s1: "impact",
+    s2: "consequence",
+    s3: "outcome",
+    s4: "result",
+  },
+  {
+    no: 10,
+    word: "Society",
+    s1: "community",
+    s2: "population",
+    s3: "public",
+    s4: "general public",
+  },
+  {
+    no: 11,
+    word: "People",
+    s1: "individuals",
+    s2: "citizens",
+    s3: "residents",
+    s4: "members of society",
+  },
+  {
+    no: 12,
+    word: "Government",
+    s1: "authorities",
+    s2: "the state",
+    s3: "policymakers",
+    s4: "public sector",
+  },
+  {
+    no: 13,
+    word: "Help",
+    s1: "assist",
+    s2: "support",
+    s3: "aid",
+    s4: "facilitate",
+  },
+  {
+    no: 14,
+    word: "Develop",
+    s1: "improve",
+    s2: "enhance",
+    s3: "advance",
+    s4: "expand",
+  },
+  {
+    no: 15,
+    word: "Think",
+    s1: "believe",
+    s2: "argue",
+    s3: "claim",
+    s4: "maintain",
+  },
+  {
+    no: 16,
+    word: "Improve",
+    s1: "enhance",
+    s2: "boost",
+    s3: "upgrade",
+    s4: "strengthen",
+  },
+  {
+    no: 17,
+    word: "Reduce",
+    s1: "minimize",
+    s2: "lower",
+    s3: "limit",
+    s4: "cut down",
+  },
+  {
+    no: 18,
+    word: "Important role",
+    s1: "key role",
+    s2: "vital role",
+    s3: "major role",
+    s4: "significant role",
+  },
+  {
+    no: 19,
+    word: "Use",
+    s1: "utilize",
+    s2: "employ",
+    s3: "apply",
+    s4: "make use of",
+  },
+  {
+    no: 20,
+    word: "Need",
+    s1: "require",
+    s2: "demand",
+    s3: "necessity",
+    s4: "call for",
+  },
+  {
+    no: 21,
+    word: "Get",
+    s1: "obtain",
+    s2: "acquire",
+    s3: "gain",
+    s4: "receive",
+  },
+  {
+    no: 22,
+    word: "Change",
+    s1: "alter",
+    s2: "modify",
+    s3: "transform",
+    s4: "shift",
+  },
+  {
+    no: 23,
+    word: "Support (noun)",
+    s1: "assistance",
+    s2: "backing",
+    s3: "aid",
+    s4: "encouragement",
+  },
+  {
+    no: 24,
+    word: "Dangerous",
+    s1: "harmful",
+    s2: "risky",
+    s3: "hazardous",
+    s4: "unsafe",
+  },
+  {
+    no: 25,
+    word: "Safe",
+    s1: "secure",
+    s2: "harmless",
+    s3: "protected",
+    s4: "risk-free",
+  },
+  {
+    no: 26,
+    word: "Big",
+    s1: "large",
+    s2: "major",
+    s3: "significant",
+    s4: "considerable",
+  },
+  {
+    no: 27,
+    word: "Small",
+    s1: "minor",
+    s2: "limited",
+    s3: "slight",
+    s4: "minimal",
+  },
+  {
+    no: 28,
+    word: "Many",
+    s1: "numerous",
+    s2: "several",
+    s3: "a large number of",
+    s4: "plenty of",
+  },
+  {
+    no: 29,
+    word: "Few",
+    s1: "limited",
+    s2: "a small number of",
+    s3: "scarce",
+    s4: "minimal",
+  },
+  {
+    no: 30,
+    word: "Important Issue",
+    s1: "major issue",
+    s2: "serious problem",
+    s3: "key concern",
+    s4: "pressing issue",
+  },
+  {
+    no: 31,
+    word: "Solve",
+    s1: "address",
+    s2: "tackle",
+    s3: "resolve",
+    s4: "deal with",
+  },
+  {
+    no: 32,
+    word: "Encourage",
+    s1: "promote",
+    s2: "motivate",
+    s3: "foster",
+    s4: "support",
+  },
+  {
+    no: 33,
+    word: "Prevent",
+    s1: "avoid",
+    s2: "stop",
+    s3: "restrict",
+    s4: "hinder",
+  },
+  {
+    no: 34,
+    word: "Allow",
+    s1: "permit",
+    s2: "enable",
+    s3: "let",
+    s4: "give opportunity to",
+  },
+  {
+    no: 35,
+    word: "Improve",
+    s1: "enhance living",
+    s2: "raise quality of life",
+    s3: "better lifestyle",
+    s4: "improve wellbeing",
+  },
+  {
+    no: 36,
+    word: "Result in",
+    s1: "lead to",
+    s2: "cause",
+    s3: "bring about",
+    s4: "give rise to",
+  },
+  {
+    no: 39,
+    word: "Nowadays",
+    s1: "these days",
+    s2: "currently",
+    s3: "at present",
+    s4: "in modern times",
+  },
+  {
+    no: 40,
+    word: "In my opinion",
+    s1: "I believe",
+    s2: "I think",
+    s3: "from my perspective",
+    s4: "in my view",
+  },
+  {
+    no: 41,
+    word: "Important factor",
+    s1: "key factor",
+    s2: "major factor",
+    s3: "significant factor",
+    s4: "crucial element",
+  },
+  {
+    no: 42,
+    word: "Bad",
+    s1: "negative",
+    s2: "harmful",
+    s3: "damaging",
+    s4: "undesirable",
+  },
+  {
+    no: 43,
+    word: "Good",
+    s1: "positive",
+    s2: "beneficial",
+    s3: "advantageous",
+    s4: "favorable",
+  },
+  {
+    no: 44,
+    word: "Job",
+    s1: "occupation",
+    s2: "profession",
+    s3: "career",
+    s4: "employment",
+  },
+  {
+    no: 45,
+    word: "Study",
+    s1: "education",
+    s2: "learning",
+    s3: "academic study",
+    s4: "schooling",
+  },
+  {
+    no: 47,
+    word: "Environment",
+    s1: "natural world",
+    s2: "ecosystem",
+    s3: "surroundings",
+    s4: "environment",
+  },
+  {
+    no: 48,
+    word: "Health",
+    s1: "wellbeing",
+    s2: "physical health",
+    s3: "mental health",
+    s4: "fitness",
+  },
+  {
+    no: 49,
+    word: "Responsibility",
+    s1: "duty",
+    s2: "obligation",
+    s3: "accountability",
+    s4: "role",
+  },
+  {
+    no: 50,
+    word: "Future",
+    s1: "coming years",
+    s2: "long term",
+    s3: "upcoming period",
+    s4: "Long run",
+  },
 ];
 
 const PAGE_SIZE = 10;
@@ -76,15 +405,29 @@ const SYN_COLORS = [
 // ─────────────────────────────────────────────
 
 const SearchIcon = () => (
-  <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.8} className="w-4 h-4">
+  <svg
+    viewBox="0 0 20 20"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={1.8}
+    className="w-4 h-4">
     <circle cx="9" cy="9" r="6" />
     <path d="M15 15l-3-3" strokeLinecap="round" />
   </svg>
 );
 
 const ArrowIcon = () => (
-  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={2} className="w-4 h-4">
-    <path d="M3 8h10M9 4l4 4-4 4" strokeLinecap="round" strokeLinejoin="round" />
+  <svg
+    viewBox="0 0 16 16"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={2}
+    className="w-4 h-4">
+    <path
+      d="M3 8h10M9 4l4 4-4 4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
   </svg>
 );
 
@@ -131,8 +474,7 @@ function SynonymTable({ search }) {
             {filtered.map((row) => (
               <tr
                 key={row.no}
-                className="group border-b border-slate-100 last:border-0 hover:bg-slate-50/60 transition-colors"
-              >
+                className="group border-b border-slate-100 last:border-0 hover:bg-slate-50/60 transition-colors">
                 <td className="px-4 py-3 text-xs text-slate-400 font-mono">
                   {String(row.no).padStart(2, "0")}
                 </td>
@@ -144,8 +486,7 @@ function SynonymTable({ search }) {
                 {[row.s1, row.s2, row.s3, row.s4].map((syn, si) => (
                   <td key={si} className="px-5 py-3">
                     <span
-                      className={`inline-block px-2.5 py-1 rounded-md text-[13px] font-medium ${SYN_COLORS[si]}`}
-                    >
+                      className={`inline-block px-2.5 py-1 rounded-md text-[13px] font-medium ${SYN_COLORS[si]}`}>
                       {syn}
                     </span>
                   </td>
@@ -154,9 +495,13 @@ function SynonymTable({ search }) {
             ))}
             {filtered.length === 0 && (
               <tr>
-                <td colSpan={6} className="px-5 py-12 text-center text-slate-400 text-sm">
+                <td
+                  colSpan={6}
+                  className="px-5 py-12 text-center text-slate-400 text-sm">
                   No results for{" "}
-                  <span className="font-semibold text-slate-600">"{search}"</span>
+                  <span className="font-semibold text-slate-600">
+                    "{search}"
+                  </span>
                 </td>
               </tr>
             )}
@@ -195,8 +540,7 @@ function Pagination({ page, totalPages, onChange }) {
       <button
         onClick={() => onChange(page - 1)}
         disabled={page <= 1}
-        className={`${btn} ${idle} disabled:opacity-40 disabled:cursor-not-allowed`}
-      >
+        className={`${btn} ${idle} disabled:opacity-40 disabled:cursor-not-allowed`}>
         Prev
       </button>
 
@@ -212,8 +556,7 @@ function Pagination({ page, totalPages, onChange }) {
             aria-current={p === page ? "page" : undefined}
             className={`${btn} ${
               p === page ? "bg-slate-900 text-white border-slate-900" : idle
-            }`}
-          >
+            }`}>
             {p}
           </button>
         ),
@@ -222,8 +565,7 @@ function Pagination({ page, totalPages, onChange }) {
       <button
         onClick={() => onChange(page + 1)}
         disabled={page >= totalPages}
-        className={`${btn} ${idle} disabled:opacity-40 disabled:cursor-not-allowed`}
-      >
+        className={`${btn} ${idle} disabled:opacity-40 disabled:cursor-not-allowed`}>
         Next
       </button>
     </nav>
@@ -257,14 +599,20 @@ const FETCH_LIMIT = 500;
 // Loads both parts once per search, merges them and sorts Task 1 → Task 2.
 // Part / type filters and pagination are applied on the merged list.
 function useWritingTests(q) {
-  const [state, setState] = useState({ items: [], loading: true, error: "", partial: false });
+  const [state, setState] = useState({
+    items: [],
+    loading: true,
+    error: "",
+    partial: false,
+  });
   const [reload, setReload] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
     setState((s) => ({ ...s, loading: true, error: "" }));
 
-    const request = (part) => writingList({ part, type: "all", page: 1, limit: FETCH_LIMIT, q });
+    const request = (part) =>
+      writingList({ part, type: "all", page: 1, limit: FETCH_LIMIT, q });
     Promise.allSettled([request(1), request(2)]).then(([r1, r2]) => {
       if (cancelled) return;
       if (r1.status === "rejected" && r2.status === "rejected") {
@@ -272,12 +620,16 @@ function useWritingTests(q) {
           items: [],
           loading: false,
           partial: false,
-          error: r1.reason?.response?.data?.message || "Could not load tests. Please try again.",
+          error:
+            r1.reason?.response?.data?.message ||
+            "Could not load tests. Please try again.",
         });
         return;
       }
       const pick = (r, part) =>
-        r.status === "fulfilled" ? (r.value?.data?.data || []).map((it) => ({ ...it, part })) : [];
+        r.status === "fulfilled"
+          ? (r.value?.data?.data || []).map((it) => ({ ...it, part }))
+          : [];
       const items = [...pick(r1, 1), ...pick(r2, 2)].sort(
         (a, b) => a.part - b.part || a.testNumber - b.testNumber,
       );
@@ -309,8 +661,7 @@ const TASK_BADGE = {
 function TaskBadge({ part }) {
   return (
     <span
-      className={`inline-flex items-center px-2 py-0.5 rounded-md border text-[11px] font-semibold whitespace-nowrap ${TASK_BADGE[part]}`}
-    >
+      className={`inline-flex items-center px-2 py-0.5 rounded-md border text-[11px] font-semibold whitespace-nowrap ${TASK_BADGE[part]}`}>
       Task {part}
     </span>
   );
@@ -320,17 +671,27 @@ function TypeBadge({ info, fallback }) {
   const tc = colorFor(info?.color);
   return (
     <span
-      className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border text-[11px] font-semibold whitespace-nowrap ${tc.bg} ${tc.text} ${tc.border}`}
-    >
+      className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border text-[11px] font-semibold whitespace-nowrap ${tc.bg} ${tc.text} ${tc.border}`}>
       <span className={`w-1.5 h-1.5 rounded-full ${tc.dot}`} />
       {info?.label ?? fallback}
     </span>
   );
 }
 
-const TH = "px-4 py-3 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wider";
+const TH =
+  "px-4 py-3 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wider";
 
-function TestsTable({ data, types1, types2, part, type, page, onPart, onType, onPage }) {
+function TestsTable({
+  data,
+  types1,
+  types2,
+  part,
+  type,
+  page,
+  onPart,
+  onType,
+  onPage,
+}) {
   const router = useRouter();
   const { items, loading, error, partial, retry } = data;
 
@@ -347,7 +708,9 @@ function TestsTable({ data, types1, types2, part, type, page, onPart, onType, on
   const filtered = useMemo(
     () =>
       items.filter(
-        (i) => (part === "all" || String(i.part) === part) && (type === "all" || i.type === type),
+        (i) =>
+          (part === "all" || String(i.part) === part) &&
+          (type === "all" || i.type === type),
       ),
     [items, part, type],
   );
@@ -365,14 +728,24 @@ function TestsTable({ data, types1, types2, part, type, page, onPart, onType, on
   ];
 
   const typeGroups =
-    part === "1" ? [["Task 1", types1]] : part === "2" ? [["Task 2", types2]] : [["Task 1", types1], ["Task 2", types2]];
+    part === "1"
+      ? [["Task 1", types1]]
+      : part === "2"
+        ? [["Task 2", types2]]
+        : [
+            ["Task 1", types1],
+            ["Task 2", types2],
+          ];
   const filtering = part !== "all" || type !== "all";
 
   return (
     <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
       {/* ── Toolbar ── */}
       <div className="flex flex-col gap-3 px-4 py-3 border-b border-slate-200 sm:flex-row sm:items-center sm:justify-between">
-        <div role="tablist" aria-label="Task" className="inline-flex self-start rounded-lg bg-slate-100 p-1">
+        <div
+          role="tablist"
+          aria-label="Task"
+          className="inline-flex self-start rounded-lg bg-slate-100 p-1">
           {segments.map((s) => {
             const active = part === s.key;
             return (
@@ -382,10 +755,10 @@ function TestsTable({ data, types1, types2, part, type, page, onPart, onType, on
                 aria-selected={active}
                 onClick={() => onPart(s.key)}
                 className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-[13px] font-medium transition-colors
-                  ${active ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800"}`}
-              >
+                  ${active ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800"}`}>
                 {s.label}
-                <span className={`text-[11px] font-semibold ${active ? "text-orange-600" : "text-slate-400"}`}>
+                <span
+                  className={`text-[11px] font-semibold ${active ? "text-orange-600" : "text-slate-400"}`}>
                   {s.count}
                 </span>
               </button>
@@ -402,8 +775,7 @@ function TestsTable({ data, types1, types2, part, type, page, onPart, onType, on
             value={type}
             onChange={(e) => onType(e.target.value)}
             className="h-9 min-w-[200px] rounded-lg border border-slate-200 bg-white px-3 text-[13px] text-slate-700
-                       focus:outline-none focus:ring-2 focus:ring-orange-100 focus:border-orange-300"
-          >
+                       focus:outline-none focus:ring-2 focus:ring-orange-100 focus:border-orange-300">
             <option value="all">All question types</option>
             {typeGroups.map(([label, list]) =>
               typeGroups.length > 1 ? (
@@ -426,8 +798,7 @@ function TestsTable({ data, types1, types2, part, type, page, onPart, onType, on
           {filtering && (
             <button
               onClick={() => onPart("all")}
-              className="text-xs font-semibold text-slate-500 hover:text-orange-600 transition-colors whitespace-nowrap"
-            >
+              className="text-xs font-semibold text-slate-500 hover:text-orange-600 transition-colors whitespace-nowrap">
               Reset
             </button>
           )}
@@ -462,10 +833,18 @@ function TestsTable({ data, types1, types2, part, type, page, onPart, onType, on
             {loading &&
               Array.from({ length: 6 }).map((_, i) => (
                 <tr key={i} className="border-b border-slate-100 last:border-0">
-                  <td className="px-4 py-4"><div className="h-4 w-7 rounded bg-slate-100 animate-pulse" /></td>
-                  <td className="px-4 py-4 hidden sm:table-cell"><div className="h-5 w-14 rounded bg-slate-100 animate-pulse" /></td>
-                  <td className="px-4 py-4"><div className="h-4 w-2/3 rounded bg-slate-100 animate-pulse" /></td>
-                  <td className="px-4 py-4 hidden md:table-cell"><div className="h-5 w-32 rounded bg-slate-100 animate-pulse" /></td>
+                  <td className="px-4 py-4">
+                    <div className="h-4 w-7 rounded bg-slate-100 animate-pulse" />
+                  </td>
+                  <td className="px-4 py-4 hidden sm:table-cell">
+                    <div className="h-5 w-14 rounded bg-slate-100 animate-pulse" />
+                  </td>
+                  <td className="px-4 py-4">
+                    <div className="h-4 w-2/3 rounded bg-slate-100 animate-pulse" />
+                  </td>
+                  <td className="px-4 py-4 hidden md:table-cell">
+                    <div className="h-5 w-32 rounded bg-slate-100 animate-pulse" />
+                  </td>
                   <td className="px-4 py-4" />
                 </tr>
               ))}
@@ -473,11 +852,12 @@ function TestsTable({ data, types1, types2, part, type, page, onPart, onType, on
             {!loading && error && (
               <tr>
                 <td colSpan={5} className="px-4 py-14 text-center">
-                  <p className="text-sm font-semibold text-red-700 mb-3">{error}</p>
+                  <p className="text-sm font-semibold text-red-700 mb-3">
+                    {error}
+                  </p>
                   <button
                     onClick={retry}
-                    className="px-4 py-2 rounded-lg bg-red-600 text-white text-sm font-medium hover:bg-red-700"
-                  >
+                    className="px-4 py-2 rounded-lg bg-red-600 text-white text-sm font-medium hover:bg-red-700">
                     Retry
                   </button>
                 </td>
@@ -487,8 +867,12 @@ function TestsTable({ data, types1, types2, part, type, page, onPart, onType, on
             {!loading && !error && rows.length === 0 && (
               <tr>
                 <td colSpan={5} className="px-4 py-14 text-center">
-                  <p className="text-slate-900 font-semibold mb-1">No tests found</p>
-                  <p className="text-slate-500 text-[13px]">Try a different keyword, task or question type.</p>
+                  <p className="text-slate-900 font-semibold mb-1">
+                    No tests found
+                  </p>
+                  <p className="text-slate-500 text-[13px]">
+                    Try a different keyword, task or question type.
+                  </p>
                 </td>
               </tr>
             )}
@@ -502,8 +886,7 @@ function TestsTable({ data, types1, types2, part, type, page, onPart, onType, on
                   <tr
                     key={`${item.part}-${item._id}`}
                     onClick={() => router.push(href)}
-                    className="group cursor-pointer border-b border-slate-100 last:border-0 hover:bg-slate-50/70 transition-colors"
-                  >
+                    className="group cursor-pointer border-b border-slate-100 last:border-0 hover:bg-slate-50/70 transition-colors">
                     <td className="px-4 py-3.5 font-mono text-xs text-slate-500">
                       {String(item.testNumber).padStart(2, "0")}
                     </td>
@@ -514,12 +897,13 @@ function TestsTable({ data, types1, types2, part, type, page, onPart, onType, on
                       <Link
                         href={href}
                         onClick={(e) => e.stopPropagation()}
-                        className="block truncate text-[14px] font-semibold text-slate-900 group-hover:text-orange-600 transition-colors"
-                      >
+                        className="block truncate text-[14px] font-semibold text-slate-900 group-hover:text-orange-600 transition-colors">
                         {item.heading}
                       </Link>
                       {item.prompt && (
-                        <p className="mt-0.5 text-[13px] text-slate-500 truncate">{item.prompt}</p>
+                        <p className="mt-0.5 text-[13px] text-slate-500 truncate">
+                          {item.prompt}
+                        </p>
                       )}
                       <div className="mt-2 flex items-center gap-2 sm:hidden">
                         <TaskBadge part={item.part} />
@@ -535,8 +919,7 @@ function TestsTable({ data, types1, types2, part, type, page, onPart, onType, on
                         onClick={(e) => e.stopPropagation()}
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white
                                    text-xs font-semibold text-slate-600 transition-colors
-                                   group-hover:border-orange-300 group-hover:text-orange-600"
-                      >
+                                   group-hover:border-orange-300 group-hover:text-orange-600">
                         Start
                         <ArrowIcon />
                       </Link>
@@ -552,10 +935,21 @@ function TestsTable({ data, types1, types2, part, type, page, onPart, onType, on
       {!loading && !error && filtered.length > 0 && (
         <div className="flex flex-col gap-3 px-4 py-3 border-t border-slate-200 bg-slate-50/50 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs text-slate-500">
-            Showing <span className="font-semibold text-slate-700">{from}–{to}</span> of{" "}
-            <span className="font-semibold text-slate-700">{filtered.length}</span> tests
+            Showing{" "}
+            <span className="font-semibold text-slate-700">
+              {from}–{to}
+            </span>{" "}
+            of{" "}
+            <span className="font-semibold text-slate-700">
+              {filtered.length}
+            </span>{" "}
+            tests
           </p>
-          <Pagination page={safePage} totalPages={totalPages} onChange={onPage} />
+          <Pagination
+            page={safePage}
+            totalPages={totalPages}
+            onChange={onPage}
+          />
         </div>
       )}
     </div>
@@ -641,7 +1035,10 @@ function WritingContent() {
     (p) => updateParams({ part: p, type: "all", page: 1 }),
     [updateParams],
   );
-  const onType = useCallback((t) => updateParams({ type: t, page: 1 }), [updateParams]);
+  const onType = useCallback(
+    (t) => updateParams({ type: t, page: 1 }),
+    [updateParams],
+  );
   const onPage = useCallback(
     (p) => {
       updateParams({ page: p });
@@ -658,7 +1055,11 @@ function WritingContent() {
       </span>
       <input
         type="text"
-        placeholder={tab === "topics" ? "Search topics or keywords…" : "Search words or synonyms…"}
+        placeholder={
+          tab === "topics"
+            ? "Search topics or keywords…"
+            : "Search words or synonyms…"
+        }
         value={searchInput}
         onChange={(e) => setSearchInput(e.target.value)}
         className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm
@@ -688,17 +1089,22 @@ function WritingContent() {
                 </span>
               </div>
               <p className="text-[13px] text-slate-500">
-                Task 1 & Task 2 question banks with বাংলা-friendly idea structure
+                Task 1 & Task 2 question banks with বাংলা-friendly idea
+                structure
               </p>
             </div>
 
-            <div className="hidden md:flex items-center gap-2 flex-1 max-w-md">{renderSearchBox()}</div>
+            <div className="hidden md:flex items-center gap-2 flex-1 max-w-md">
+              {renderSearchBox()}
+            </div>
           </div>
         </div>
       </header>
 
       {/* Mobile search */}
-      <div className="md:hidden px-4 py-3 bg-white border-b border-slate-200 flex">{renderSearchBox()}</div>
+      <div className="md:hidden px-4 py-3 bg-white border-b border-slate-200 flex">
+        {renderSearchBox()}
+      </div>
 
       {/* ═══════════ CONTENT ═══════════ */}
       <div className="px-6 lg:px-0 py-6 max-w-[1400px] mx-auto">
@@ -716,13 +1122,11 @@ function WritingContent() {
                   tab === t.key
                     ? "border-orange-500 text-slate-900"
                     : "border-transparent text-slate-500 hover:text-slate-900 hover:border-slate-300"
-                }`}
-            >
+                }`}>
               {t.label}
               <span
                 className={`text-[11px] px-1.5 py-0.5 rounded-md font-bold
-                  ${tab === t.key ? "bg-orange-100 text-orange-700" : "bg-slate-100 text-slate-500"}`}
-              >
+                  ${tab === t.key ? "bg-orange-100 text-orange-700" : "bg-slate-100 text-slate-500"}`}>
                 {t.count}
               </span>
             </button>
@@ -749,17 +1153,15 @@ function WritingContent() {
 
         {/* Footer */}
         <div className="mt-8 pt-6 border-t border-slate-200 flex items-center justify-between text-xs text-slate-400">
-          <span>Task 1 · Task 2 · Synonym bank · Idea-based question structures</span>
+          <span>
+            Task 1 · Task 2 · Synonym bank · Idea-based question structures
+          </span>
           <span>Band 7+ resources</span>
         </div>
       </div>
     </div>
   );
 }
-
-// ─────────────────────────────────────────────
-//  PAGE (Suspense is required for useSearchParams)
-// ─────────────────────────────────────────────
 
 export default function WritingPage() {
   return (
