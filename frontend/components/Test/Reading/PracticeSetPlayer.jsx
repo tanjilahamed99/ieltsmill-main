@@ -135,7 +135,7 @@ function QuestionText({ q, value, onChange, disabled }) {
 }
 
 // ───────── one question + (after check) its explanation ─────────
-function QuestionCard({ q, type, value, onChange, checked }) {
+function QuestionCard({ q, type, value, onChange, checked, hl }) {
   const answered = String(value ?? "").trim() !== "";
   const ok = checked && isCorrect(q, value);
   const tone = !checked
@@ -162,7 +162,14 @@ function QuestionCard({ q, type, value, onChange, checked }) {
         <div className="min-w-0 flex-1 space-y-3">
           <div>
             <span className="mr-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">Question</span>
-            <QuestionText q={q} value={value} onChange={onChange} disabled={checked} />
+            {/* own highlight zone per question, so students can highlight question text too */}
+            <HighlightRoot
+              zoneId={`pq-${q.n}`}
+              highlightKey={`pq-${q.n}`}
+              highlights={hl.highlights}
+              onSelect={hl.handleSelect}>
+              <QuestionText q={q} value={value} onChange={onChange} disabled={checked} />
+            </HighlightRoot>
           </div>
 
           {q.format === "choice" && (
@@ -350,6 +357,7 @@ export default function PracticeSetPlayer({ set, typeLabel, onExit, preview = fa
                     value={vals[q.n]}
                     onChange={(v) => onChange(q.n, v)}
                     checked={checked}
+                    hl={hl}
                   />
                 ))}
               </section>
@@ -397,7 +405,10 @@ export default function PracticeSetPlayer({ set, typeLabel, onExit, preview = fa
       )}
 
       <style>{`
-        ${set.blocks.map((_, i) => `::highlight(pp-${i})`).join(",")}{background-color:#fef08a;color:#713f12}
+        ${[
+          ...set.blocks.map((_, i) => `::highlight(pp-${i})`),
+          ...set.blocks.flatMap((b) => b.questions.map((q) => `::highlight(pq-${q.n})`)),
+        ].join(",")}{background-color:#fef08a;color:#713f12}
         ${PASSAGE_CSS}
       `}</style>
     </div>
