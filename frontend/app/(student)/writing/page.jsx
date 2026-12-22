@@ -10,399 +10,9 @@ import React, {
 } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { writingList, writingTypes } from "@/action/test";
-import { FALLBACK_TYPES, colorFor } from "@/lib/writingTypes";
-
-const synonyms = [
-  {
-    no: 1,
-    word: "Important",
-    s1: "crucial",
-    s2: "vital",
-    s3: "essential",
-    s4: "significant",
-  },
-  {
-    no: 2,
-    word: "Increase",
-    s1: "rise",
-    s2: "grow",
-    s3: "escalate",
-    s4: "surge",
-  },
-  {
-    no: 3,
-    word: "Decrease",
-    s1: "decline",
-    s2: "reduce",
-    s3: "drop",
-    s4: "diminish",
-  },
-  {
-    no: 4,
-    word: "Problem",
-    s1: "issue",
-    s2: "challenge",
-    s3: "concern",
-    s4: "drawback",
-  },
-  {
-    no: 5,
-    word: "Solution",
-    s1: "remedy",
-    s2: "measure",
-    s3: "mitigate",
-    s4: "approach",
-  },
-  {
-    no: 6,
-    word: "Advantage",
-    s1: "benefit",
-    s2: "merit",
-    s3: "strength",
-    s4: "positive aspect",
-  },
-  {
-    no: 7,
-    word: "Disadvantage",
-    s1: "drawback",
-    s2: "downside",
-    s3: "limitation",
-    s4: "negative aspect",
-  },
-  {
-    no: 8,
-    word: "Cause",
-    s1: "reason",
-    s2: "factor",
-    s3: "source",
-    s4: "trigger",
-  },
-  {
-    no: 9,
-    word: "Effect",
-    s1: "impact",
-    s2: "consequence",
-    s3: "outcome",
-    s4: "result",
-  },
-  {
-    no: 10,
-    word: "Society",
-    s1: "community",
-    s2: "population",
-    s3: "public",
-    s4: "general public",
-  },
-  {
-    no: 11,
-    word: "People",
-    s1: "individuals",
-    s2: "citizens",
-    s3: "residents",
-    s4: "members of society",
-  },
-  {
-    no: 12,
-    word: "Government",
-    s1: "authorities",
-    s2: "the state",
-    s3: "policymakers",
-    s4: "public sector",
-  },
-  {
-    no: 13,
-    word: "Help",
-    s1: "assist",
-    s2: "support",
-    s3: "aid",
-    s4: "facilitate",
-  },
-  {
-    no: 14,
-    word: "Develop",
-    s1: "improve",
-    s2: "enhance",
-    s3: "advance",
-    s4: "expand",
-  },
-  {
-    no: 15,
-    word: "Think",
-    s1: "believe",
-    s2: "argue",
-    s3: "claim",
-    s4: "maintain",
-  },
-  {
-    no: 16,
-    word: "Improve",
-    s1: "enhance",
-    s2: "boost",
-    s3: "upgrade",
-    s4: "strengthen",
-  },
-  {
-    no: 17,
-    word: "Reduce",
-    s1: "minimize",
-    s2: "lower",
-    s3: "limit",
-    s4: "cut down",
-  },
-  {
-    no: 18,
-    word: "Important role",
-    s1: "key role",
-    s2: "vital role",
-    s3: "major role",
-    s4: "significant role",
-  },
-  {
-    no: 19,
-    word: "Use",
-    s1: "utilize",
-    s2: "employ",
-    s3: "apply",
-    s4: "make use of",
-  },
-  {
-    no: 20,
-    word: "Need",
-    s1: "require",
-    s2: "demand",
-    s3: "necessity",
-    s4: "call for",
-  },
-  {
-    no: 21,
-    word: "Get",
-    s1: "obtain",
-    s2: "acquire",
-    s3: "gain",
-    s4: "receive",
-  },
-  {
-    no: 22,
-    word: "Change",
-    s1: "alter",
-    s2: "modify",
-    s3: "transform",
-    s4: "shift",
-  },
-  {
-    no: 23,
-    word: "Support (noun)",
-    s1: "assistance",
-    s2: "backing",
-    s3: "aid",
-    s4: "encouragement",
-  },
-  {
-    no: 24,
-    word: "Dangerous",
-    s1: "harmful",
-    s2: "risky",
-    s3: "hazardous",
-    s4: "unsafe",
-  },
-  {
-    no: 25,
-    word: "Safe",
-    s1: "secure",
-    s2: "harmless",
-    s3: "protected",
-    s4: "risk-free",
-  },
-  {
-    no: 26,
-    word: "Big",
-    s1: "large",
-    s2: "major",
-    s3: "significant",
-    s4: "considerable",
-  },
-  {
-    no: 27,
-    word: "Small",
-    s1: "minor",
-    s2: "limited",
-    s3: "slight",
-    s4: "minimal",
-  },
-  {
-    no: 28,
-    word: "Many",
-    s1: "numerous",
-    s2: "several",
-    s3: "a large number of",
-    s4: "plenty of",
-  },
-  {
-    no: 29,
-    word: "Few",
-    s1: "limited",
-    s2: "a small number of",
-    s3: "scarce",
-    s4: "minimal",
-  },
-  {
-    no: 30,
-    word: "Important Issue",
-    s1: "major issue",
-    s2: "serious problem",
-    s3: "key concern",
-    s4: "pressing issue",
-  },
-  {
-    no: 31,
-    word: "Solve",
-    s1: "address",
-    s2: "tackle",
-    s3: "resolve",
-    s4: "deal with",
-  },
-  {
-    no: 32,
-    word: "Encourage",
-    s1: "promote",
-    s2: "motivate",
-    s3: "foster",
-    s4: "support",
-  },
-  {
-    no: 33,
-    word: "Prevent",
-    s1: "avoid",
-    s2: "stop",
-    s3: "restrict",
-    s4: "hinder",
-  },
-  {
-    no: 34,
-    word: "Allow",
-    s1: "permit",
-    s2: "enable",
-    s3: "let",
-    s4: "give opportunity to",
-  },
-  {
-    no: 35,
-    word: "Improve",
-    s1: "enhance living",
-    s2: "raise quality of life",
-    s3: "better lifestyle",
-    s4: "improve wellbeing",
-  },
-  {
-    no: 36,
-    word: "Result in",
-    s1: "lead to",
-    s2: "cause",
-    s3: "bring about",
-    s4: "give rise to",
-  },
-  {
-    no: 39,
-    word: "Nowadays",
-    s1: "these days",
-    s2: "currently",
-    s3: "at present",
-    s4: "in modern times",
-  },
-  {
-    no: 40,
-    word: "In my opinion",
-    s1: "I believe",
-    s2: "I think",
-    s3: "from my perspective",
-    s4: "in my view",
-  },
-  {
-    no: 41,
-    word: "Important factor",
-    s1: "key factor",
-    s2: "major factor",
-    s3: "significant factor",
-    s4: "crucial element",
-  },
-  {
-    no: 42,
-    word: "Bad",
-    s1: "negative",
-    s2: "harmful",
-    s3: "damaging",
-    s4: "undesirable",
-  },
-  {
-    no: 43,
-    word: "Good",
-    s1: "positive",
-    s2: "beneficial",
-    s3: "advantageous",
-    s4: "favorable",
-  },
-  {
-    no: 44,
-    word: "Job",
-    s1: "occupation",
-    s2: "profession",
-    s3: "career",
-    s4: "employment",
-  },
-  {
-    no: 45,
-    word: "Study",
-    s1: "education",
-    s2: "learning",
-    s3: "academic study",
-    s4: "schooling",
-  },
-  {
-    no: 47,
-    word: "Environment",
-    s1: "natural world",
-    s2: "ecosystem",
-    s3: "surroundings",
-    s4: "environment",
-  },
-  {
-    no: 48,
-    word: "Health",
-    s1: "wellbeing",
-    s2: "physical health",
-    s3: "mental health",
-    s4: "fitness",
-  },
-  {
-    no: 49,
-    word: "Responsibility",
-    s1: "duty",
-    s2: "obligation",
-    s3: "accountability",
-    s4: "role",
-  },
-  {
-    no: 50,
-    word: "Future",
-    s1: "coming years",
-    s2: "long term",
-    s3: "upcoming period",
-    s4: "Long run",
-  },
-];
+import { colorFor } from "@/lib/writingTypes";
 
 const PAGE_SIZE = 10;
-
-const SYN_COLORS = [
-  "bg-orange-50 text-orange-700",
-  "bg-red-50 text-red-700",
-  "bg-amber-50 text-amber-700",
-  "bg-rose-50 text-rose-700",
-];
-
-// ─────────────────────────────────────────────
-//  ICONS
-// ─────────────────────────────────────────────
 
 const SearchIcon = () => (
   <svg
@@ -430,87 +40,6 @@ const ArrowIcon = () => (
     />
   </svg>
 );
-
-// ─────────────────────────────────────────────
-//  SYNONYM TABLE
-// ─────────────────────────────────────────────
-
-function SynonymTable({ search }) {
-  const filtered = search
-    ? synonyms.filter((r) =>
-        [r.word, r.s1, r.s2, r.s3, r.s4].some((v) =>
-          v.toLowerCase().includes(search.toLowerCase()),
-        ),
-      )
-    : synonyms;
-
-  return (
-    <div className="rounded-xl border border-slate-200 overflow-hidden">
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm min-w-[720px]">
-          <thead>
-            <tr className="bg-slate-50 border-b border-slate-200">
-              <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase tracking-wider w-12">
-                No.
-              </th>
-              <th className="px-5 py-3 text-left text-xs font-semibold text-slate-600 uppercase tracking-wider">
-                Common Word
-              </th>
-              <th className="px-5 py-3 text-left text-xs font-semibold text-slate-600 uppercase tracking-wider">
-                Synonym 1
-              </th>
-              <th className="px-5 py-3 text-left text-xs font-semibold text-slate-600 uppercase tracking-wider">
-                Synonym 2
-              </th>
-              <th className="px-5 py-3 text-left text-xs font-semibold text-slate-600 uppercase tracking-wider">
-                Synonym 3
-              </th>
-              <th className="px-5 py-3 text-left text-xs font-semibold text-slate-600 uppercase tracking-wider">
-                Synonym 4
-              </th>
-            </tr>
-          </thead>
-          <tbody className="bg-white">
-            {filtered.map((row) => (
-              <tr
-                key={row.no}
-                className="group border-b border-slate-100 last:border-0 hover:bg-slate-50/60 transition-colors">
-                <td className="px-4 py-3 text-xs text-slate-400 font-mono">
-                  {String(row.no).padStart(2, "0")}
-                </td>
-                <td className="px-5 py-3">
-                  <span className="font-semibold text-slate-900 text-[14px] group-hover:text-orange-600 transition-colors">
-                    {row.word}
-                  </span>
-                </td>
-                {[row.s1, row.s2, row.s3, row.s4].map((syn, si) => (
-                  <td key={si} className="px-5 py-3">
-                    <span
-                      className={`inline-block px-2.5 py-1 rounded-md text-[13px] font-medium ${SYN_COLORS[si]}`}>
-                      {syn}
-                    </span>
-                  </td>
-                ))}
-              </tr>
-            ))}
-            {filtered.length === 0 && (
-              <tr>
-                <td
-                  colSpan={6}
-                  className="px-5 py-12 text-center text-slate-400 text-sm">
-                  No results for{" "}
-                  <span className="font-semibold text-slate-600">
-                    "{search}"
-                  </span>
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
-}
 
 // ─────────────────────────────────────────────
 //  PAGINATION
@@ -578,15 +107,15 @@ function Pagination({ page, totalPages, onChange }) {
 
 // The type chips / dropdown come from the backend (admin → Writing Tasks → Types).
 function usePartTypes(part) {
-  const [types, setTypes] = useState(FALLBACK_TYPES[part]);
+  const [types, setTypes] = useState([]);
   useEffect(() => {
     let cancelled = false;
     writingTypes(part)
       .then((res) => {
         const list = res?.data?.data;
-        if (!cancelled && Array.isArray(list) && list.length) setTypes(list);
+        if (!cancelled && Array.isArray(list)) setTypes(list);
       })
-      .catch(() => {}); // keep the built-in list
+      .catch((err) => console.error(`Could not load Task ${part} types`, err));
     return () => {
       cancelled = true;
     };
@@ -705,14 +234,17 @@ function TestsTable({
     return { all: items.length, 1: n1, 2: items.length - n1 };
   }, [items]);
 
+  // Types belong to one task, so "All tasks" has no type filter
+  const activeType = part === "all" ? "all" : type;
+
   const filtered = useMemo(
     () =>
       items.filter(
         (i) =>
           (part === "all" || String(i.part) === part) &&
-          (type === "all" || i.type === type),
+          (activeType === "all" || i.type === activeType),
       ),
-    [items, part, type],
+    [items, part, activeType],
   );
 
   const totalPages = Math.max(Math.ceil(filtered.length / PAGE_SIZE), 1);
@@ -727,25 +259,24 @@ function TestsTable({
     { key: "2", label: "Task 2", count: counts[2] },
   ];
 
-  const typeGroups =
-    part === "1"
-      ? [["Task 1", types1]]
-      : part === "2"
-        ? [["Task 2", types2]]
-        : [
-            ["Task 1", types1],
-            ["Task 2", types2],
-          ];
-  const filtering = part !== "all" || type !== "all";
+  const partTypes = part === "1" ? types1 : part === "2" ? types2 : [];
+  const partItems = items.filter((i) => String(i.part) === part);
+  const chips = [
+    { value: "all", label: "All types", count: partItems.length },
+    ...partTypes.map((t) => ({
+      ...t,
+      count: partItems.filter((i) => i.type === t.value).length,
+    })),
+  ];
 
   return (
     <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
       {/* ── Toolbar ── */}
-      <div className="flex flex-col gap-3 px-4 py-3 border-b border-slate-200 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 px-4 py-3 border-b border-slate-200 lg:flex-row lg:items-start">
         <div
           role="tablist"
           aria-label="Task"
-          className="inline-flex self-start rounded-lg bg-slate-100 p-1">
+          className="inline-flex self-start shrink-0 rounded-lg bg-slate-100 p-1">
           {segments.map((s) => {
             const active = part === s.key;
             return (
@@ -766,43 +297,39 @@ function TestsTable({
           })}
         </div>
 
-        <div className="flex items-center gap-3">
-          <label className="sr-only" htmlFor="writing-type">
-            Question type
-          </label>
-          <select
-            id="writing-type"
-            value={type}
-            onChange={(e) => onType(e.target.value)}
-            className="h-9 min-w-[200px] rounded-lg border border-slate-200 bg-white px-3 text-[13px] text-slate-700
-                       focus:outline-none focus:ring-2 focus:ring-orange-100 focus:border-orange-300">
-            <option value="all">All question types</option>
-            {typeGroups.map(([label, list]) =>
-              typeGroups.length > 1 ? (
-                <optgroup key={label} label={label}>
-                  {list.map((t) => (
-                    <option key={t.value} value={t.value}>
-                      {t.label}
-                    </option>
-                  ))}
-                </optgroup>
-              ) : (
-                list.map((t) => (
-                  <option key={t.value} value={t.value}>
-                    {t.label}
-                  </option>
-                ))
-              ),
-            )}
-          </select>
-          {filtering && (
-            <button
-              onClick={() => onPart("all")}
-              className="text-xs font-semibold text-slate-500 hover:text-orange-600 transition-colors whitespace-nowrap">
-              Reset
-            </button>
-          )}
-        </div>
+        {part !== "all" && (
+          <div
+            role="group"
+            aria-label="Question type"
+            className="flex flex-1 min-w-0 flex-wrap items-center gap-2 lg:py-1">
+            {chips.map((c) => {
+              const active = activeType === c.value;
+              return (
+                <button
+                  key={c.value}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => onType(active ? "all" : c.value)}
+                  className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-full border text-[12px] font-semibold whitespace-nowrap transition-colors
+                    ${
+                      active
+                        ? "bg-slate-900 text-white border-slate-900"
+                        : "bg-white text-slate-600 border-slate-200 hover:border-orange-300 hover:text-orange-600"
+                    }`}>
+                  {c.value !== "all" && (
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full ${colorFor(c.color).dot}`}
+                    />
+                  )}
+                  {c.label}
+                  <span className={active ? "text-white/60" : "text-slate-400"}>
+                    {c.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {partial && !loading && (
@@ -966,7 +493,7 @@ function WritingContent() {
   const searchParams = useSearchParams();
 
   // ── State that lives in the URL ──
-  const tab = searchParams.get("tab") === "synonyms" ? "synonyms" : "topics";
+  const isOldSynonymLink = searchParams.get("tab") === "synonyms";
   const partParam = searchParams.get("part");
   const part = partParam === "1" || partParam === "2" ? partParam : "all";
   const type = searchParams.get("type") || "all";
@@ -995,8 +522,7 @@ function WritingContent() {
           value === undefined ||
           value === "" ||
           value === "all" ||
-          (key === "page" && Number(value) === 1) ||
-          (key === "tab" && value === "topics");
+          (key === "page" && Number(value) === 1);
         if (isDefault) params.delete(key);
         else params.set(key, String(value));
       });
@@ -1005,6 +531,11 @@ function WritingContent() {
     },
     [searchParams, pathname, router],
   );
+
+  // Synonyms moved to Vocabulary, so old bookmarks are forwarded there
+  useEffect(() => {
+    if (isOldSynonymLink) router.replace("/vocabulary?tab=synonyms");
+  }, [isOldSynonymLink, router]);
 
   // Debounce typing → URL
   useEffect(() => {
@@ -1025,11 +556,6 @@ function WritingContent() {
     }
   }, [q]);
 
-  const changeTab = (t) => {
-    setSearchInput("");
-    lastPushedQ.current = "";
-    updateParams({ tab: t, q: "", page: 1 });
-  };
   // Changing the task resets the type (types belong to one task)
   const onPart = useCallback(
     (p) => updateParams({ part: p, type: "all", page: 1 }),
@@ -1055,11 +581,7 @@ function WritingContent() {
       </span>
       <input
         type="text"
-        placeholder={
-          tab === "topics"
-            ? "Search topics or keywords…"
-            : "Search words or synonyms…"
-        }
+        placeholder="Search topics or keywords…"
         value={searchInput}
         onChange={(e) => setSearchInput(e.target.value)}
         className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm
@@ -1084,9 +606,6 @@ function WritingContent() {
                 <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-500 text-[11px] font-semibold">
                   {overall} TESTS
                 </span>
-                <span className="px-2 py-0.5 rounded-md bg-orange-50 text-orange-600 border border-orange-200 text-[11px] font-semibold">
-                  {synonyms.length} SYNONYMS
-                </span>
               </div>
               <p className="text-[13px] text-slate-500">
                 Task 1 & Task 2 question banks with বাংলা-friendly idea
@@ -1108,53 +627,23 @@ function WritingContent() {
 
       {/* ═══════════ CONTENT ═══════════ */}
       <div className="px-6 lg:px-0 py-6 max-w-[1400px] mx-auto">
-        {/* Tabs */}
-        <div className="mb-5 flex items-center gap-1 border-b border-slate-200">
-          {[
-            { key: "topics", label: "Topics", count: overall },
-            { key: "synonyms", label: "Synonyms", count: synonyms.length },
-          ].map((t) => (
-            <button
-              key={t.key}
-              onClick={() => changeTab(t.key)}
-              className={`flex items-center gap-2 px-4 py-2.5 text-[13px] font-semibold border-b-2 transition-all -mb-px
-                ${
-                  tab === t.key
-                    ? "border-orange-500 text-slate-900"
-                    : "border-transparent text-slate-500 hover:text-slate-900 hover:border-slate-300"
-                }`}>
-              {t.label}
-              <span
-                className={`text-[11px] px-1.5 py-0.5 rounded-md font-bold
-                  ${tab === t.key ? "bg-orange-100 text-orange-700" : "bg-slate-100 text-slate-500"}`}>
-                {t.count}
-              </span>
-            </button>
-          ))}
-        </div>
-
         {/* ── Topics: one table for Task 1 and Task 2 ── */}
-        {tab === "topics" && (
-          <TestsTable
-            data={data}
-            types1={types1}
-            types2={types2}
-            part={part}
-            type={type}
-            page={page}
-            onPart={onPart}
-            onType={onType}
-            onPage={onPage}
-          />
-        )}
-
-        {/* ── Synonyms ── */}
-        {tab === "synonyms" && <SynonymTable search={searchInput} />}
+        <TestsTable
+          data={data}
+          types1={types1}
+          types2={types2}
+          part={part}
+          type={type}
+          page={page}
+          onPart={onPart}
+          onType={onType}
+          onPage={onPage}
+        />
 
         {/* Footer */}
         <div className="mt-8 pt-6 border-t border-slate-200 flex items-center justify-between text-xs text-slate-400">
           <span>
-            Task 1 · Task 2 · Synonym bank · Idea-based question structures
+            Task 1 · Task 2 · Idea-based question structures
           </span>
           <span>Band 7+ resources</span>
         </div>

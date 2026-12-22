@@ -1,8 +1,3 @@
-// lib/writingTypes.js
-// Colours for the essay / chart type chips, plus the list used while the
-// backend list has not loaded (or the request fails). The real list is managed
-// by the admin (Admin → Writing tasks → Types) and loaded with writingTypes().
-
 // Class names are written out in full so Tailwind can see them.
 export const TYPE_COLORS = {
   slate: { bg: "bg-slate-50", text: "text-slate-700", border: "border-slate-200", accent: "#64748b", dot: "bg-slate-400" },
