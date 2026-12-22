@@ -89,54 +89,6 @@ const ArrowIcon = () => (
 );
 
 // ─────────────────────────────────────────────
-//  TOPIC ROW
-// ─────────────────────────────────────────────
-
-function TopicRow({ item, part, typeInfo }) {
-  const tc = colorFor(typeInfo?.color);
-
-  return (
-    <Link
-      href={`/writing/task${part}-${item.testNumber}`}
-      className="group block bg-white rounded-xl border border-slate-200 overflow-hidden
-                 transition-all duration-200 hover:border-slate-300 hover:shadow-[0_2px_12px_-4px_rgba(0,0,0,0.08)]"
-    >
-      <div className="flex items-center gap-4 px-5 py-4">
-        <div
-          className={`w-10 h-10 rounded-lg flex items-center justify-center text-sm font-bold flex-shrink-0
-                      ${tc.bg} ${tc.text} border ${tc.border}`}
-        >
-          {String(item.testNumber).padStart(2, "0")}
-        </div>
-
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2.5 flex-wrap mb-1">
-            <h3 className="text-[15px] font-semibold text-slate-900 group-hover:text-orange-600 transition-colors">
-              {item.heading}
-            </h3>
-            <span
-              className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md border ${tc.bg} ${tc.text} ${tc.border}`}
-            >
-              {typeInfo?.label ?? item.type}
-            </span>
-          </div>
-          <p className="text-[13px] text-slate-500 leading-relaxed line-clamp-1">
-            {item.prompt}
-          </p>
-        </div>
-
-        <div className="hidden sm:flex items-center gap-1.5 text-xs font-semibold text-slate-400 group-hover:text-orange-600 transition-colors shrink-0">
-          <span>Write</span>
-          <span className="group-hover:translate-x-0.5 transition-transform">
-            <ArrowIcon />
-          </span>
-        </div>
-      </div>
-    </Link>
-  );
-}
-
-// ─────────────────────────────────────────────
 //  SYNONYM TABLE
 // ─────────────────────────────────────────────
 
@@ -234,17 +186,16 @@ function getPageNumbers(current, total) {
 function Pagination({ page, totalPages, onChange }) {
   if (totalPages <= 1) return null;
 
-  const btn = "min-w-9 h-9 px-3 rounded-lg text-[13px] font-semibold border transition-all";
+  const btn =
+    "min-w-8 h-8 px-2.5 rounded-md text-[13px] font-medium border transition-colors";
+  const idle = "bg-white border-slate-200 text-slate-600 hover:bg-slate-50";
 
   return (
-    <nav
-      className="mt-6 flex items-center justify-center gap-1.5 flex-wrap"
-      aria-label="Pagination"
-    >
+    <nav className="flex items-center gap-1" aria-label="Pagination">
       <button
         onClick={() => onChange(page - 1)}
         disabled={page <= 1}
-        className={`${btn} bg-white border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed`}
+        className={`${btn} ${idle} disabled:opacity-40 disabled:cursor-not-allowed`}
       >
         Prev
       </button>
@@ -260,9 +211,7 @@ function Pagination({ page, totalPages, onChange }) {
             onClick={() => onChange(p)}
             aria-current={p === page ? "page" : undefined}
             className={`${btn} ${
-              p === page
-                ? "bg-slate-900 text-white border-slate-900"
-                : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
+              p === page ? "bg-slate-900 text-white border-slate-900" : idle
             }`}
           >
             {p}
@@ -273,11 +222,343 @@ function Pagination({ page, totalPages, onChange }) {
       <button
         onClick={() => onChange(page + 1)}
         disabled={page >= totalPages}
-        className={`${btn} bg-white border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed`}
+        className={`${btn} ${idle} disabled:opacity-40 disabled:cursor-not-allowed`}
       >
         Next
       </button>
     </nav>
+  );
+}
+
+// ─────────────────────────────────────────────
+//  DATA (Part 1 + Part 2 merged into one list)
+// ─────────────────────────────────────────────
+
+// The type chips / dropdown come from the backend (admin → Writing Tasks → Types).
+function usePartTypes(part) {
+  const [types, setTypes] = useState(FALLBACK_TYPES[part]);
+  useEffect(() => {
+    let cancelled = false;
+    writingTypes(part)
+      .then((res) => {
+        const list = res?.data?.data;
+        if (!cancelled && Array.isArray(list) && list.length) setTypes(list);
+      })
+      .catch(() => {}); // keep the built-in list
+    return () => {
+      cancelled = true;
+    };
+  }, [part]);
+  return types;
+}
+
+const FETCH_LIMIT = 500;
+
+// Loads both parts once per search, merges them and sorts Task 1 → Task 2.
+// Part / type filters and pagination are applied on the merged list.
+function useWritingTests(q) {
+  const [state, setState] = useState({ items: [], loading: true, error: "", partial: false });
+  const [reload, setReload] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    setState((s) => ({ ...s, loading: true, error: "" }));
+
+    const request = (part) => writingList({ part, type: "all", page: 1, limit: FETCH_LIMIT, q });
+    Promise.allSettled([request(1), request(2)]).then(([r1, r2]) => {
+      if (cancelled) return;
+      if (r1.status === "rejected" && r2.status === "rejected") {
+        setState({
+          items: [],
+          loading: false,
+          partial: false,
+          error: r1.reason?.response?.data?.message || "Could not load tests. Please try again.",
+        });
+        return;
+      }
+      const pick = (r, part) =>
+        r.status === "fulfilled" ? (r.value?.data?.data || []).map((it) => ({ ...it, part })) : [];
+      const items = [...pick(r1, 1), ...pick(r2, 2)].sort(
+        (a, b) => a.part - b.part || a.testNumber - b.testNumber,
+      );
+      setState({
+        items,
+        loading: false,
+        error: "",
+        partial: r1.status === "rejected" || r2.status === "rejected",
+      });
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [q, reload]);
+
+  return { ...state, retry: () => setReload((n) => n + 1) };
+}
+
+// ─────────────────────────────────────────────
+//  TESTS TABLE (one table for Part 1 and Part 2)
+// ─────────────────────────────────────────────
+
+const TASK_BADGE = {
+  1: "bg-sky-50 text-sky-700 border-sky-200",
+  2: "bg-orange-50 text-orange-700 border-orange-200",
+};
+
+function TaskBadge({ part }) {
+  return (
+    <span
+      className={`inline-flex items-center px-2 py-0.5 rounded-md border text-[11px] font-semibold whitespace-nowrap ${TASK_BADGE[part]}`}
+    >
+      Task {part}
+    </span>
+  );
+}
+
+function TypeBadge({ info, fallback }) {
+  const tc = colorFor(info?.color);
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border text-[11px] font-semibold whitespace-nowrap ${tc.bg} ${tc.text} ${tc.border}`}
+    >
+      <span className={`w-1.5 h-1.5 rounded-full ${tc.dot}`} />
+      {info?.label ?? fallback}
+    </span>
+  );
+}
+
+const TH = "px-4 py-3 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wider";
+
+function TestsTable({ data, types1, types2, part, type, page, onPart, onType, onPage }) {
+  const router = useRouter();
+  const { items, loading, error, partial, retry } = data;
+
+  const typeMap = useMemo(
+    () => Object.fromEntries([...types1, ...types2].map((t) => [t.value, t])),
+    [types1, types2],
+  );
+
+  const counts = useMemo(() => {
+    const n1 = items.filter((i) => i.part === 1).length;
+    return { all: items.length, 1: n1, 2: items.length - n1 };
+  }, [items]);
+
+  const filtered = useMemo(
+    () =>
+      items.filter(
+        (i) => (part === "all" || String(i.part) === part) && (type === "all" || i.type === type),
+      ),
+    [items, part, type],
+  );
+
+  const totalPages = Math.max(Math.ceil(filtered.length / PAGE_SIZE), 1);
+  const safePage = Math.min(page, totalPages);
+  const from = filtered.length === 0 ? 0 : (safePage - 1) * PAGE_SIZE + 1;
+  const to = Math.min(safePage * PAGE_SIZE, filtered.length);
+  const rows = filtered.slice(from === 0 ? 0 : from - 1, to);
+
+  const segments = [
+    { key: "all", label: "All tasks", count: counts.all },
+    { key: "1", label: "Task 1", count: counts[1] },
+    { key: "2", label: "Task 2", count: counts[2] },
+  ];
+
+  const typeGroups =
+    part === "1" ? [["Task 1", types1]] : part === "2" ? [["Task 2", types2]] : [["Task 1", types1], ["Task 2", types2]];
+  const filtering = part !== "all" || type !== "all";
+
+  return (
+    <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+      {/* ── Toolbar ── */}
+      <div className="flex flex-col gap-3 px-4 py-3 border-b border-slate-200 sm:flex-row sm:items-center sm:justify-between">
+        <div role="tablist" aria-label="Task" className="inline-flex self-start rounded-lg bg-slate-100 p-1">
+          {segments.map((s) => {
+            const active = part === s.key;
+            return (
+              <button
+                key={s.key}
+                role="tab"
+                aria-selected={active}
+                onClick={() => onPart(s.key)}
+                className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-[13px] font-medium transition-colors
+                  ${active ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800"}`}
+              >
+                {s.label}
+                <span className={`text-[11px] font-semibold ${active ? "text-orange-600" : "text-slate-400"}`}>
+                  {s.count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex items-center gap-3">
+          <label className="sr-only" htmlFor="writing-type">
+            Question type
+          </label>
+          <select
+            id="writing-type"
+            value={type}
+            onChange={(e) => onType(e.target.value)}
+            className="h-9 min-w-[200px] rounded-lg border border-slate-200 bg-white px-3 text-[13px] text-slate-700
+                       focus:outline-none focus:ring-2 focus:ring-orange-100 focus:border-orange-300"
+          >
+            <option value="all">All question types</option>
+            {typeGroups.map(([label, list]) =>
+              typeGroups.length > 1 ? (
+                <optgroup key={label} label={label}>
+                  {list.map((t) => (
+                    <option key={t.value} value={t.value}>
+                      {t.label}
+                    </option>
+                  ))}
+                </optgroup>
+              ) : (
+                list.map((t) => (
+                  <option key={t.value} value={t.value}>
+                    {t.label}
+                  </option>
+                ))
+              ),
+            )}
+          </select>
+          {filtering && (
+            <button
+              onClick={() => onPart("all")}
+              className="text-xs font-semibold text-slate-500 hover:text-orange-600 transition-colors whitespace-nowrap"
+            >
+              Reset
+            </button>
+          )}
+        </div>
+      </div>
+
+      {partial && !loading && (
+        <div className="px-4 py-2 text-xs text-amber-700 bg-amber-50 border-b border-amber-200">
+          Some tests could not be loaded.{" "}
+          <button onClick={retry} className="font-semibold underline">
+            Retry
+          </button>
+        </div>
+      )}
+
+      {/* ── Table ── */}
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="bg-slate-50 border-b border-slate-200">
+              <th className={`${TH} w-16`}>No.</th>
+              <th className={`${TH} hidden sm:table-cell w-28`}>Task</th>
+              <th className={TH}>Topic</th>
+              <th className={`${TH} hidden md:table-cell w-60`}>Type</th>
+              <th className={`${TH} hidden sm:table-cell w-28 text-right`}>
+                <span className="sr-only">Action</span>
+              </th>
+            </tr>
+          </thead>
+
+          <tbody>
+            {loading &&
+              Array.from({ length: 6 }).map((_, i) => (
+                <tr key={i} className="border-b border-slate-100 last:border-0">
+                  <td className="px-4 py-4"><div className="h-4 w-7 rounded bg-slate-100 animate-pulse" /></td>
+                  <td className="px-4 py-4 hidden sm:table-cell"><div className="h-5 w-14 rounded bg-slate-100 animate-pulse" /></td>
+                  <td className="px-4 py-4"><div className="h-4 w-2/3 rounded bg-slate-100 animate-pulse" /></td>
+                  <td className="px-4 py-4 hidden md:table-cell"><div className="h-5 w-32 rounded bg-slate-100 animate-pulse" /></td>
+                  <td className="px-4 py-4" />
+                </tr>
+              ))}
+
+            {!loading && error && (
+              <tr>
+                <td colSpan={5} className="px-4 py-14 text-center">
+                  <p className="text-sm font-semibold text-red-700 mb-3">{error}</p>
+                  <button
+                    onClick={retry}
+                    className="px-4 py-2 rounded-lg bg-red-600 text-white text-sm font-medium hover:bg-red-700"
+                  >
+                    Retry
+                  </button>
+                </td>
+              </tr>
+            )}
+
+            {!loading && !error && rows.length === 0 && (
+              <tr>
+                <td colSpan={5} className="px-4 py-14 text-center">
+                  <p className="text-slate-900 font-semibold mb-1">No tests found</p>
+                  <p className="text-slate-500 text-[13px]">Try a different keyword, task or question type.</p>
+                </td>
+              </tr>
+            )}
+
+            {!loading &&
+              !error &&
+              rows.map((item) => {
+                const href = `/writing/task${item.part}-${item.testNumber}`;
+                const info = typeMap[item.type];
+                return (
+                  <tr
+                    key={`${item.part}-${item._id}`}
+                    onClick={() => router.push(href)}
+                    className="group cursor-pointer border-b border-slate-100 last:border-0 hover:bg-slate-50/70 transition-colors"
+                  >
+                    <td className="px-4 py-3.5 font-mono text-xs text-slate-500">
+                      {String(item.testNumber).padStart(2, "0")}
+                    </td>
+                    <td className="px-4 py-3.5 hidden sm:table-cell">
+                      <TaskBadge part={item.part} />
+                    </td>
+                    <td className="px-4 py-3.5 max-w-0 w-full">
+                      <Link
+                        href={href}
+                        onClick={(e) => e.stopPropagation()}
+                        className="block truncate text-[14px] font-semibold text-slate-900 group-hover:text-orange-600 transition-colors"
+                      >
+                        {item.heading}
+                      </Link>
+                      {item.prompt && (
+                        <p className="mt-0.5 text-[13px] text-slate-500 truncate">{item.prompt}</p>
+                      )}
+                      <div className="mt-2 flex items-center gap-2 sm:hidden">
+                        <TaskBadge part={item.part} />
+                        <TypeBadge info={info} fallback={item.type} />
+                      </div>
+                    </td>
+                    <td className="px-4 py-3.5 hidden md:table-cell">
+                      <TypeBadge info={info} fallback={item.type} />
+                    </td>
+                    <td className="px-4 py-3.5 text-right hidden sm:table-cell">
+                      <Link
+                        href={href}
+                        onClick={(e) => e.stopPropagation()}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white
+                                   text-xs font-semibold text-slate-600 transition-colors
+                                   group-hover:border-orange-300 group-hover:text-orange-600"
+                      >
+                        Start
+                        <ArrowIcon />
+                      </Link>
+                    </td>
+                  </tr>
+                );
+              })}
+          </tbody>
+        </table>
+      </div>
+
+      {/* ── Footer ── */}
+      {!loading && !error && filtered.length > 0 && (
+        <div className="flex flex-col gap-3 px-4 py-3 border-t border-slate-200 bg-slate-50/50 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-xs text-slate-500">
+            Showing <span className="font-semibold text-slate-700">{from}–{to}</span> of{" "}
+            <span className="font-semibold text-slate-700">{filtered.length}</span> tests
+          </p>
+          <Pagination page={safePage} totalPages={totalPages} onChange={onPage} />
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -292,35 +573,23 @@ function WritingContent() {
 
   // ── State that lives in the URL ──
   const tab = searchParams.get("tab") === "synonyms" ? "synonyms" : "topics";
-  const part = searchParams.get("part") === "2" ? 2 : 1;
+  const partParam = searchParams.get("part");
+  const part = partParam === "1" || partParam === "2" ? partParam : "all";
   const type = searchParams.get("type") || "all";
   const page = Math.max(parseInt(searchParams.get("page"), 10) || 1, 1);
   const q = searchParams.get("q") || "";
 
-  const [typeLists, setTypeLists] = useState(FALLBACK_TYPES);
-  useEffect(() => {
-    let cancelled = false;
-    writingTypes(part)
-      .then((res) => {
-        const list = res?.data?.data;
-        if (!cancelled && Array.isArray(list) && list.length) setTypeLists((t) => ({ ...t, [part]: list }));
-      })
-      .catch(() => {}); // keep the built-in list
-    return () => {
-      cancelled = true;
-    };
-  }, [part]);
-
   const [searchInput, setSearchInput] = useState(q);
   const lastPushedQ = useRef(q);
+  const types1 = usePartTypes(1);
+  const types2 = usePartTypes(2);
+  const data = useWritingTests(q);
 
-  const [state, setState] = useState({
-    items: [],
-    total: 0,
-    totalPages: 1,
-    loading: true,
-    error: "",
-  });
+  // Header / tab counts always show the full bank (not the current search result)
+  const [overall, setOverall] = useState(0);
+  useEffect(() => {
+    if (!data.loading && !data.error && !q) setOverall(data.items.length);
+  }, [data.loading, data.error, data.items, q]);
 
   // Update URL params. Default values are dropped to keep the URL clean.
   const updateParams = useCallback(
@@ -333,7 +602,6 @@ function WritingContent() {
           value === "" ||
           value === "all" ||
           (key === "page" && Number(value) === 1) ||
-          (key === "part" && String(value) === "1") ||
           (key === "tab" && value === "topics");
         if (isDefault) params.delete(key);
         else params.set(key, String(value));
@@ -363,95 +631,24 @@ function WritingContent() {
     }
   }, [q]);
 
-  // Fetch from API whenever the URL filters change
-  useEffect(() => {
-    if (tab !== "topics") return;
-    let cancelled = false;
-
-    setState((s) => ({ ...s, loading: true, error: "" }));
-
-    writingList({ part, type, page, limit: PAGE_SIZE, q })
-      .then((res) => {
-        if (cancelled) return;
-        const { data = [], pagination = {} } = res.data;
-        setState({
-          items: data,
-          total: pagination.total ?? 0,
-          totalPages: pagination.totalPages ?? 1,
-          loading: false,
-          error: "",
-        });
-      })
-      .catch((err) => {
-        if (cancelled) return;
-        setState((s) => ({
-          ...s,
-          items: [],
-          loading: false,
-          error:
-            err?.response?.data?.message ||
-            "Could not load tests. Please try again.",
-        }));
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [tab, part, type, page, q]);
-
-  // If the URL has a page past the end, jump to the last page
-  useEffect(() => {
-    if (!state.loading && !state.error && page > state.totalPages) {
-      updateParams({ page: state.totalPages });
-    }
-  }, [state.loading, state.error, state.totalPages, page, updateParams]);
-
-  // ── Handlers ──
-  const changePart = (p) => updateParams({ part: p, type: "all", page: 1 });
-  const changeType = (t) => updateParams({ type: t, page: 1 });
-  const changePage = (p) => {
-    updateParams({ page: p });
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
   const changeTab = (t) => {
     setSearchInput("");
     lastPushedQ.current = "";
     updateParams({ tab: t, q: "", page: 1 });
   };
-  const resetFilters = () => {
-    setSearchInput("");
-    lastPushedQ.current = "";
-    updateParams({ type: "all", q: "", page: 1 });
-  };
-  const retry = () => {
-    // re-run the fetch effect
-    setState((s) => ({ ...s, loading: true, error: "" }));
-    writingList({ part, type, page, limit: PAGE_SIZE, q })
-      .then((res) => {
-        const { data = [], pagination = {} } = res.data;
-        setState({
-          items: data,
-          total: pagination.total ?? 0,
-          totalPages: pagination.totalPages ?? 1,
-          loading: false,
-          error: "",
-        });
-      })
-      .catch((err) =>
-        setState((s) => ({
-          ...s,
-          loading: false,
-          error:
-            err?.response?.data?.message ||
-            "Could not load tests. Please try again.",
-        })),
-      );
-  };
-
-  // The type chips come from the backend (admin → Writing Tasks → Types).
-  const types = typeLists[part];
-  const typeMap = useMemo(() => Object.fromEntries(types.map((t) => [t.value, t])), [types]);
-  const hasFilters = type !== "all" || q !== "";
+  // Changing the task resets the type (types belong to one task)
+  const onPart = useCallback(
+    (p) => updateParams({ part: p, type: "all", page: 1 }),
+    [updateParams],
+  );
+  const onType = useCallback((t) => updateParams({ type: t, page: 1 }), [updateParams]);
+  const onPage = useCallback(
+    (p) => {
+      updateParams({ page: p });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    },
+    [updateParams],
+  );
 
   // Called as a function (not <SearchBox />) so the input never remounts while typing
   const renderSearchBox = () => (
@@ -461,11 +658,7 @@ function WritingContent() {
       </span>
       <input
         type="text"
-        placeholder={
-          tab === "topics"
-            ? "Search topics or keywords…"
-            : "Search words or synonyms…"
-        }
+        placeholder={tab === "topics" ? "Search topics or keywords…" : "Search words or synonyms…"}
         value={searchInput}
         onChange={(e) => setSearchInput(e.target.value)}
         className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm
@@ -488,7 +681,7 @@ function WritingContent() {
                 </div>
                 <h1 className="text-xl font-bold text-slate-900">Writing</h1>
                 <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-500 text-[11px] font-semibold">
-                  {state.total} TESTS
+                  {overall} TESTS
                 </span>
                 <span className="px-2 py-0.5 rounded-md bg-orange-50 text-orange-600 border border-orange-200 text-[11px] font-semibold">
                   {synonyms.length} SYNONYMS
@@ -499,84 +692,20 @@ function WritingContent() {
               </p>
             </div>
 
-            <div className="hidden md:flex items-center gap-2 flex-1 max-w-md">
-              {renderSearchBox()}
-            </div>
+            <div className="hidden md:flex items-center gap-2 flex-1 max-w-md">{renderSearchBox()}</div>
           </div>
         </div>
-
-        {/* Part switcher + type filters (topics tab only) */}
-        {tab === "topics" && (
-          <div className="px-6 lg:px-10 border-t border-slate-100">
-            <div className="flex items-center gap-3 py-3 overflow-x-auto">
-              <div className="flex items-center bg-slate-100 rounded-lg p-1 shrink-0">
-                {[
-                  { label: "Part 1", value: 1 },
-                  { label: "Part 2", value: 2 },
-                ].map((p) => (
-                  <button
-                    key={p.value}
-                    onClick={() => changePart(p.value)}
-                    className={`px-4 py-1.5 rounded-md text-[13px] font-semibold transition-all
-                      ${
-                        part === p.value
-                          ? "bg-white text-slate-900 shadow-sm"
-                          : "text-slate-500 hover:text-slate-900"
-                      }`}
-                  >
-                    {p.label}
-                  </button>
-                ))}
-              </div>
-
-              <div className="h-5 w-px bg-slate-200 shrink-0" />
-
-              <button
-                onClick={() => changeType("all")}
-                className={`shrink-0 px-3.5 py-1.5 rounded-md text-[13px] font-medium border transition-all
-                  ${
-                    type === "all"
-                      ? "bg-slate-900 text-white border-slate-900"
-                      : "text-slate-600 border-transparent hover:bg-slate-100"
-                  }`}
-              >
-                All
-              </button>
-
-              {types.map((t) => {
-                const tc = colorFor(t.color);
-                const active = type === t.value;
-                return (
-                  <button
-                    key={t.value}
-                    onClick={() => changeType(t.value)}
-                    className={`shrink-0 px-3.5 py-1.5 rounded-md text-[13px] font-medium border transition-all
-                      ${
-                        active
-                          ? "bg-slate-900 text-white border-slate-900"
-                          : `${tc.bg} ${tc.text} ${tc.border} hover:opacity-80`
-                      }`}
-                  >
-                    {t.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
       </header>
 
       {/* Mobile search */}
-      <div className="md:hidden px-4 py-3 bg-white border-b border-slate-200 flex">
-        {renderSearchBox()}
-      </div>
+      <div className="md:hidden px-4 py-3 bg-white border-b border-slate-200 flex">{renderSearchBox()}</div>
 
       {/* ═══════════ CONTENT ═══════════ */}
       <div className="px-6 lg:px-0 py-6 max-w-[1400px] mx-auto">
         {/* Tabs */}
         <div className="mb-5 flex items-center gap-1 border-b border-slate-200">
           {[
-            { key: "topics", label: "Topics", count: state.total },
+            { key: "topics", label: "Topics", count: overall },
             { key: "synonyms", label: "Synonyms", count: synonyms.length },
           ].map((t) => (
             <button
@@ -592,11 +721,7 @@ function WritingContent() {
               {t.label}
               <span
                 className={`text-[11px] px-1.5 py-0.5 rounded-md font-bold
-                  ${
-                    tab === t.key
-                      ? "bg-orange-100 text-orange-700"
-                      : "bg-slate-100 text-slate-500"
-                  }`}
+                  ${tab === t.key ? "bg-orange-100 text-orange-700" : "bg-slate-100 text-slate-500"}`}
               >
                 {t.count}
               </span>
@@ -604,100 +729,19 @@ function WritingContent() {
           ))}
         </div>
 
-        {/* ── Topics ── */}
+        {/* ── Topics: one table for Task 1 and Task 2 ── */}
         {tab === "topics" && (
-          <>
-            <div className="mb-5 flex items-center gap-3 p-3.5 bg-white rounded-xl border border-slate-200">
-              <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-orange-500 to-red-500 flex items-center justify-center shrink-0">
-                <svg viewBox="0 0 20 20" fill="white" className="w-4 h-4">
-                  <path d="M10 2l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4L2.2 7.7l5.4-.8z" />
-                </svg>
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-slate-900">
-                  Part {part} — {part === 1 ? "Task 1" : "Task 2"} questions
-                </p>
-                <p className="text-xs text-slate-500">
-                  Click any test to start writing
-                  {!state.loading &&
-                    state.total > 0 &&
-                    ` · Showing page ${page} of ${state.totalPages}`}
-                </p>
-              </div>
-              {hasFilters && (
-                <button
-                  onClick={resetFilters}
-                  className="text-xs font-semibold text-slate-500 hover:text-orange-600 transition-colors"
-                >
-                  Clear filters
-                </button>
-              )}
-            </div>
-
-            {/* Loading skeleton */}
-            {state.loading && (
-              <div className="space-y-2.5">
-                {Array.from({ length: 5 }).map((_, i) => (
-                  <div
-                    key={i}
-                    className="h-[74px] bg-white rounded-xl border border-slate-200 animate-pulse"
-                  />
-                ))}
-              </div>
-            )}
-
-            {/* Error */}
-            {!state.loading && state.error && (
-              <div className="p-6 text-center bg-red-50 border border-red-200 rounded-xl">
-                <p className="text-sm font-semibold text-red-700 mb-3">
-                  {state.error}
-                </p>
-                <button
-                  onClick={retry}
-                  className="px-4 py-2 rounded-lg bg-red-600 text-white text-sm font-medium hover:bg-red-700"
-                >
-                  Retry
-                </button>
-              </div>
-            )}
-
-            {/* List */}
-            {!state.loading && !state.error && state.items.length > 0 && (
-              <>
-                <div className="space-y-2.5">
-                  {state.items.map((item) => (
-                    <TopicRow key={item._id} item={item} part={part} typeInfo={typeMap[item.type]} />
-                  ))}
-                </div>
-                <Pagination
-                  page={page}
-                  totalPages={state.totalPages}
-                  onChange={changePage}
-                />
-              </>
-            )}
-
-            {/* Empty */}
-            {!state.loading && !state.error && state.items.length === 0 && (
-              <div className="flex flex-col items-center justify-center py-20 text-center bg-white rounded-xl border border-slate-200">
-                <div className="w-14 h-14 rounded-xl bg-slate-100 flex items-center justify-center mb-3 text-2xl">
-                  🔍
-                </div>
-                <p className="text-slate-900 font-semibold text-base mb-1">
-                  No tests found
-                </p>
-                <p className="text-slate-500 text-sm mb-4">
-                  Try a different keyword or clear the filters
-                </p>
-                <button
-                  onClick={resetFilters}
-                  className="px-5 py-2 rounded-lg bg-slate-900 text-white text-sm font-medium hover:bg-slate-800 transition-colors"
-                >
-                  Reset filters
-                </button>
-              </div>
-            )}
-          </>
+          <TestsTable
+            data={data}
+            types1={types1}
+            types2={types2}
+            part={part}
+            type={type}
+            page={page}
+            onPart={onPart}
+            onType={onType}
+            onPage={onPage}
+          />
         )}
 
         {/* ── Synonyms ── */}
@@ -705,9 +749,7 @@ function WritingContent() {
 
         {/* Footer */}
         <div className="mt-8 pt-6 border-t border-slate-200 flex items-center justify-between text-xs text-slate-400">
-          <span>
-            Task 1 · Task 2 · Synonym bank · Idea-based question structures
-          </span>
+          <span>Task 1 · Task 2 · Synonym bank · Idea-based question structures</span>
           <span>Band 7+ resources</span>
         </div>
       </div>
