@@ -2,11 +2,18 @@
 import { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, ChevronRight, StickyNote, Loader2 } from "lucide-react";
+import {
+  ArrowLeft,
+  CheckCircle2,
+  ChevronRight,
+  StickyNote,
+  Loader2,
+} from "lucide-react";
 import { READING_TYPES } from "@/data/readingTopics";
 import { getPracticeSets } from "@/data/readingPracticeSets";
 import { readingPracticeList, readingPracticeGet } from "@/action/student";
 import { recordAttempt } from "@/lib/recordAttempt";
+import { getProgress, markCompleted } from "@/lib/readingProgress";
 import { checkAnswer } from "@/lib/readingPassage";
 import {
   convertStaticSet,
@@ -32,7 +39,7 @@ import {
 
 /* Old split-screen practice. Only used for built-in sets whose question type the
    new passage → question → explanation layout does not cover yet (headings, matching, tables...). */
-function LegacySession({ set, typeLabel, onExit }) {
+function LegacySession({ set, typeLabel, onExit, onComplete }) {
   const [vals, setVals] = useState({});
   const [checked, setChecked] = useState(false);
   const [tab, setTab] = useState("passage");
@@ -94,11 +101,18 @@ function LegacySession({ set, typeLabel, onExit }) {
           {hl.notes.length ? ` (${hl.notes.length})` : ""}
         </button>
         {checked ? (
-          <button
-            onClick={retry}
-            className="bg-slate-700 text-white text-[12px] font-bold rounded px-3 py-1 hover:bg-slate-800">
-            Try again
-          </button>
+          <>
+            <button
+              onClick={retry}
+              className="bg-slate-700 text-white text-[12px] font-bold rounded px-3 py-1 hover:bg-slate-800">
+              Try again
+            </button>
+            <button
+              onClick={() => onComplete({ score, total })}
+              className="flex items-center gap-1 bg-emerald-600 text-white text-[12px] font-bold rounded px-3 py-1 hover:bg-emerald-700">
+              <CheckCircle2 size={13} /> Complete set
+            </button>
+          </>
         ) : (
           <button
             onClick={check}
@@ -222,6 +236,18 @@ export default function ReadingPracticePage() {
   const [opening, setOpening] = useState(null); // id of the DB set being opened
   const [openError, setOpenError] = useState("");
   const [selected, setSelected] = useState(null); // { kind: "new" | "legacy", set }
+  const [progress, setProgress] = useState({}); // { [setId]: { score, total } } completed sets
+
+  useEffect(() => {
+    setProgress(getProgress());
+  }, [type]);
+
+  // "Complete set": remember it, then go back to the list where the set now shows as completed
+  const completeSet = (set, result) => {
+    setProgress(markCompleted(set.id, result));
+    setSelected(null);
+    window.scrollTo({ top: 0 });
+  };
 
   // Built-in sets: the ones the new layout can show are converted, the rest stay as they were.
   const builtIn = useMemo(
@@ -324,6 +350,7 @@ export default function ReadingPracticePage() {
         set={selected.set}
         typeLabel={typeData.label}
         onExit={() => setSelected(null)}
+        onComplete={(r) => completeSet(selected.set, r)}
       />
     );
   }
@@ -334,6 +361,7 @@ export default function ReadingPracticePage() {
         set={selected.set}
         typeLabel={typeData.label}
         onExit={() => setSelected(null)}
+        onComplete={(r) => completeSet(selected.set, r)}
       />
     );
   }
@@ -374,16 +402,34 @@ export default function ReadingPracticePage() {
                 <span className="rounded-md bg-slate-200/70 px-1.5 py-0.5 text-[10px] text-slate-500">
                   {sets.length}
                 </span>
+                {sets.some((r) => progress[r.key]) && (
+                  <span className="rounded-md bg-emerald-100 px-1.5 py-0.5 text-[10px] text-emerald-700">
+                    {sets.filter((r) => progress[r.key]).length}/{sets.length}{" "}
+                    completed
+                  </span>
+                )}
               </h2>
-              {sets.map((row) => (
+              {sets.map((row) => {
+                const done = progress[row.key];
+                return (
                 <button
                   key={row.key}
                   onClick={() => open(row)}
                   disabled={opening === row.dbId}
-                  className="w-full flex items-center justify-between gap-2 bg-white p-3 rounded-xl border border-slate-200 hover:border-blue-300 hover:shadow-sm transition-all group text-left disabled:opacity-60">
+                  className={`w-full flex items-center justify-between gap-2 p-3 rounded-xl border hover:shadow-sm transition-all group text-left disabled:opacity-60 ${
+                    done
+                      ? "bg-emerald-50/60 border-emerald-200 hover:border-emerald-400"
+                      : "bg-white border-slate-200 hover:border-blue-300"
+                  }`}>
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-11 h-11 shrink-0 rounded-lg bg-blue-50 text-blue-600 flex flex-col items-center justify-center leading-none">
-                      <span className="text-[9px] font-bold uppercase text-blue-400">
+                    <div
+                      className={`w-11 h-11 shrink-0 rounded-lg flex flex-col items-center justify-center leading-none ${
+                        done
+                          ? "bg-emerald-100 text-emerald-700"
+                          : "bg-blue-50 text-blue-600"
+                      }`}>
+                      <span
+                        className={`text-[9px] font-bold uppercase ${done ? "text-emerald-500" : "text-blue-400"}`}>
                         Test
                       </span>
                       <span className="font-bold text-[15px]">
@@ -395,18 +441,28 @@ export default function ReadingPracticePage() {
                         {row.passageNo ? `Passage ${row.passageNo}: ` : ""}
                         {row.title}
                       </h3>
-                      <p className="text-xs text-slate-400">
-                        {row.count} question{row.count === 1 ? "" : "s"}
-                      </p>
+                      {done ? (
+                        <p className="flex items-center gap-1 text-xs font-semibold text-emerald-600">
+                          <CheckCircle2 size={12} /> Completed
+                          {done.total ? ` · ${done.score}/${done.total}` : ""}
+                        </p>
+                      ) : (
+                        <p className="text-xs text-slate-400">
+                          {row.count} question{row.count === 1 ? "" : "s"}
+                        </p>
+                      )}
                     </div>
                   </div>
                   {opening === row.dbId ? (
                     <Loader2 className="animate-spin text-blue-500" size={18} />
+                  ) : done ? (
+                    <CheckCircle2 className="text-emerald-500 shrink-0" size={20} />
                   ) : (
                     <ChevronRight className="text-slate-300 group-hover:text-blue-500 shrink-0" />
                   )}
                 </button>
-              ))}
+                );
+              })}
             </section>
           ))}
         </div>

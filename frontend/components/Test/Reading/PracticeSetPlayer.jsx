@@ -226,7 +226,7 @@ function QuestionCard({ q, type, value, onChange, checked, hl }) {
 }
 
 // ───────── the whole practice screen ─────────
-export default function PracticeSetPlayer({ set, typeLabel, onExit, preview = false }) {
+export default function PracticeSetPlayer({ set, typeLabel, onExit, onComplete, preview = false }) {
   const [vals, setVals] = useState({});
   const [checked, setChecked] = useState(false);
   const hl = useHighlightsAndNotes();
@@ -259,6 +259,12 @@ export default function PracticeSetPlayer({ set, typeLabel, onExit, preview = fa
     });
   };
 
+  // "Complete set": saves the set as done (the set list then shows it as completed).
+  // An admin preview just closes.
+  const complete = () => {
+    if (preview || !onComplete) return onExit();
+    onComplete({ score, total });
+  };
   const retry = () => {
     startedAt.current = Date.now();
     setVals({});
@@ -293,9 +299,14 @@ export default function PracticeSetPlayer({ set, typeLabel, onExit, preview = fa
           <StickyNote size={12} /> Notes{hl.notes.length ? ` (${hl.notes.length})` : ""}
         </button>
         {checked ? (
-          <button onClick={retry} className="flex items-center gap-1.5 rounded-md bg-slate-700 px-3 py-1.5 text-[12px] font-bold text-white hover:bg-slate-800">
-            <RotateCcw size={12} /> Try again
-          </button>
+          <>
+            <button onClick={retry} className="flex items-center gap-1.5 rounded-md bg-slate-700 px-3 py-1.5 text-[12px] font-bold text-white hover:bg-slate-800">
+              <RotateCcw size={12} /> Try again
+            </button>
+            <button onClick={complete} className="flex items-center gap-1.5 rounded-md bg-emerald-600 px-3 py-1.5 text-[12px] font-bold text-white hover:bg-emerald-700">
+              <CheckCircle2 size={13} /> Complete set
+            </button>
+          </>
         ) : (
           <button onClick={check} className="rounded-md bg-blue-600 px-3 py-1.5 text-[12px] font-bold text-white hover:bg-blue-700">
             Check answers
@@ -366,9 +377,14 @@ export default function PracticeSetPlayer({ set, typeLabel, onExit, preview = fa
 
           <div className="flex justify-center pt-2">
             {checked ? (
-              <button onClick={retry} className="flex items-center gap-2 rounded-full bg-slate-800 px-6 py-2.5 text-sm font-bold text-white hover:bg-slate-900">
-                <RotateCcw size={14} /> Try this set again
-              </button>
+              <div className="flex flex-wrap items-center justify-center gap-3">
+                <button onClick={retry} className="flex items-center gap-2 rounded-full border border-slate-300 bg-white px-6 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50">
+                  <RotateCcw size={14} /> Try this set again
+                </button>
+                <button onClick={complete} className="flex items-center gap-2 rounded-full bg-emerald-600 px-8 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-emerald-700">
+                  <CheckCircle2 size={16} /> Complete set
+                </button>
+              </div>
             ) : (
               <button onClick={check} className="rounded-full bg-blue-600 px-8 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-blue-700">
                 Check answers ({answered}/{total})
